@@ -154,6 +154,18 @@ CREATE TABLE IF NOT EXISTS xp_events (
 
 CREATE INDEX IF NOT EXISTS xp_events_user_idx ON xp_events (user_id);
 
+-- Achievements ------------------------------------------------------------
+-- Which achievements a user has unlocked, and when. Unlock STATE is stored;
+-- the thresholds live in code (lib/achievements.js) and are evaluated against
+-- real data (reviews, library, lists, streak). Once unlocked, an achievement
+-- stays unlocked even if the underlying content is later deleted.
+CREATE TABLE IF NOT EXISTS achievements_unlocked (
+  user_id        UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  achievement_id TEXT NOT NULL,
+  unlocked_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, achievement_id)
+);
+
 -- Steam games we couldn't confidently match to an IGDB entry, kept so the user
 -- can review them later instead of silently dropping them.
 CREATE TABLE IF NOT EXISTS steam_unmatched_games (

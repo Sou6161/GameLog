@@ -47,15 +47,14 @@ PUBLIC_BASE_URL = https://<your-service>.onrender.com
 
 Steam redirects the in-app login WebView to this URL, so it must be the public backend URL. Save → Render redeploys.
 
-## 5. Point the app at the live backend
+## 5. App → backend URL (dev vs. production)
 
-In the repo root `.env`:
+The app picks its backend URL by Expo mode, so dev and shipped builds differ automatically:
 
-```
-EXPO_PUBLIC_API_URL=https://<your-service>.onrender.com
-```
+- **`.env.development`** → your local/LAN backend (used by `npm run dev`). Gitignored — it holds your machine's LAN IP.
+- **`.env.production`** → the deployed URL (used by production builds / `expo export`). Committed, since it's just a public URL.
 
-Reload the app. Auth, reviews, library, lists, XP, activity, and Steam import now run against production — and community reviews work across different users' devices.
+So local development keeps using your fast local backend, while any **APK/production build automatically targets Render** — no manual switching. Update the URL in `.env.production` if the service URL ever changes.
 
 ---
 

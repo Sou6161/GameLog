@@ -52,4 +52,45 @@ async function getStreak(userId) {
   return streak;
 }
 
-module.exports = { logActivity, getStreak };
+// Current + longest day-streak, both derived from the distinct days a user was
+// active. Longest is the biggest run of consecutive active days ever.
+async function getStreakInfo(userId) {
+  const { rows } = await query(
+    `SELECT DISTINCT (created_at AT TIME ZONE 'UTC')::date AS day
+       FROM activity_events WHERE user_id = $1
+       ORDER BY day DESC`,
+    [userId]
+  );
+  if (rows.length === 0) return { current: 0, longest: 0 };
+
+  const oneDay = 24 * 60 * 60 * 1000;
+  const startOfDay = (d) => {
+    const x = new Date(d);
+    return new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate()));
+  };
+  const days = rows.map((r) => startOfDay(r.day));
+  const todayUtc = startOfDay(new Date());
+
+  // Current streak: only counts if the latest activity was today or yesterday.
+  let current = 0;
+  if (Math.round((todayUtc - days[0]) / oneDay) <= 1) {
+    current = 1;
+    for (let i = 1; i < days.length; i++) {
+      if (Math.round((days[i - 1] - days[i]) / oneDay) === 1) current += 1;
+      else break;
+    }
+  }
+
+  // Longest streak: scan all runs of consecutive days.
+  let longest = 1;
+  let run = 1;
+  for (let i = 1; i < days.length; i++) {
+    if (Math.round((days[i - 1] - days[i]) / oneDay) === 1) run += 1;
+    else run = 1;
+    if (run > longest) longest = run;
+  }
+
+  return { current, longest };
+}
+
+module.exports = { logActivity, getStreak, getStreakInfo };

@@ -5,7 +5,6 @@ import {
   UserStats,
 } from '@/services/achievementService';
 import { useAchievementUiStore } from '@/store/achievementUiStore';
-import { XpService } from '@/services/xpService';
 
 export function useAchievements() {
   const [achievements, setAchievements] = useState<Achievement[]>([]);
@@ -33,100 +32,38 @@ export function useAchievements() {
     }
   };
 
-  // Show achievement unlock notification via the themed modal (queued globally),
-  // and bank the XP for it on the server (idempotent — keyed by achievement id).
+  // Pop the themed unlock modal. XP for the achievement is awarded server-side
+  // when it unlocks, so there's nothing to award here.
   const showAchievementNotification = (achievement: Achievement) => {
     useAchievementUiStore.getState().enqueue([achievement]);
-    XpService.awardAchievement(achievement.id);
   };
 
-  // Track review and check for unlocked achievements
-  const trackReview = async (rating: number, genres?: string[]) => {
+  // After an action that could unlock something (review / list / game added),
+  // ask the server to recompute and pop modals for anything newly unlocked.
+  // Unlock state is derived from real data, so the specific args no longer
+  // matter — they're kept for call-site compatibility.
+  const syncAndNotify = async (): Promise<Achievement[]> => {
     try {
-      const newlyUnlocked = await achievementService.trackReview(rating, genres);
-      
-      // Reload data
+      const newlyUnlocked = await achievementService.sync();
       await loadData();
-
-      // Show notifications for newly unlocked achievements
-      newlyUnlocked.forEach((achievement) => {
-        showAchievementNotification(achievement);
-      });
-
+      newlyUnlocked.forEach(showAchievementNotification);
       return newlyUnlocked;
     } catch (error) {
-      console.error('Error tracking review:', error);
+      console.error('Error syncing achievements:', error);
       return [];
     }
   };
 
-  // Track list creation
-  const trackListCreated = async () => {
-    try {
-      const newlyUnlocked = await achievementService.trackListCreated();
-      
-      await loadData();
+  const trackReview = async (_rating: number, _genres?: string[]) => syncAndNotify();
+  const trackListCreated = async () => syncAndNotify();
+  const trackGameAdded = async (_genres?: string[]) => syncAndNotify();
 
-      newlyUnlocked.forEach((achievement) => {
-        showAchievementNotification(achievement);
-      });
+  // Deletions no longer affect achievements — they're permanent once earned and
+  // stats are recomputed from live data. Kept as no-ops for call-site stability.
+  const trackListDeleted = async () => {};
+  const trackGameRemoved = async (_genres?: string[]) => {};
+  const trackReviewDeleted = async (_rating: number, _genres?: string[]) => {};
 
-      return newlyUnlocked;
-    } catch (error) {
-      console.error('Error tracking list creation:', error);
-      return [];
-    }
-  };
-
-  // Track list deletion
-  const trackListDeleted = async () => {
-    try {
-      await achievementService.trackListDeleted();
-      await loadData();
-    } catch (error) {
-      console.error('Error tracking list deletion:', error);
-    }
-  };
-
-  // Track game addition
-  const trackGameAdded = async (genres?: string[]) => {
-    try {
-      const newlyUnlocked = await achievementService.trackGameAdded(genres);
-      
-      await loadData();
-
-      newlyUnlocked.forEach((achievement) => {
-        showAchievementNotification(achievement);
-      });
-
-      return newlyUnlocked;
-    } catch (error) {
-      console.error('Error tracking game addition:', error);
-      return [];
-    }
-  };
-
-  // Track game removal
-  const trackGameRemoved = async (genres?: string[]) => {
-    try {
-      await achievementService.trackGameRemoved(genres);
-      await loadData();
-    } catch (error) {
-      console.error('Error tracking game removal:', error);
-    }
-  };
-
-  // Track review deletion
-  const trackReviewDeleted = async (rating: number, genres?: string[]) => {
-    try {
-      await achievementService.trackReviewDeleted(rating, genres);
-      await loadData();
-    } catch (error) {
-      console.error('Error tracking review deletion:', error);
-    }
-  };
-
-  // Get recent achievements
   const getRecentAchievements = async (): Promise<Achievement[]> => {
     try {
       return await achievementService.getRecentAchievements();
@@ -136,7 +73,6 @@ export function useAchievements() {
     }
   };
 
-  // Get unlocked count
   const getUnlockedCount = async (): Promise<number> => {
     try {
       return await achievementService.getUnlockedCount();
@@ -145,8 +81,7 @@ export function useAchievements() {
       return 0;
     }
   };
-  
-  // Get favorite genres
+
   const getFavoriteGenres = async (limit: number = 3): Promise<string[]> => {
     try {
       return await achievementService.getFavoriteGenres(limit);
@@ -156,7 +91,6 @@ export function useAchievements() {
     }
   };
 
-  // Reset achievements (for testing)
   const resetAchievements = async () => {
     try {
       await achievementService.resetAchievements();

@@ -15,6 +15,7 @@ const steamRoutes = require('./routes/steam');
 const xpRoutes = require('./routes/xp');
 const listRoutes = require('./routes/lists');
 const activityRoutes = require('./routes/activity');
+const achievementRoutes = require('./routes/achievements');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -65,6 +66,7 @@ app.use('/api/steam', steamRoutes);
 app.use('/api/xp', xpRoutes);
 app.use('/api/lists', listRoutes);
 app.use('/api/activity', activityRoutes);
+app.use('/api/achievements', achievementRoutes);
 
 app.listen(PORT, () => {
   console.log(`GameLog backend running on port ${PORT}`);

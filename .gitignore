@@ -27,8 +27,12 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
+# local env files (machine-specific). .env.production is committed on purpose —
+# it holds only the public backend URL that gets inlined into the client anyway.
 .env
+.env.local
+.env.*.local
+.env.development
 
 
 # typescript

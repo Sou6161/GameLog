@@ -7,12 +7,12 @@ import { useGameStore } from '@/store/gameStore';
 import { useReviewStore } from '@/store/reviewStore';
 import { useListStore } from '@/store/listStore';
 
-// Achievements, stats and bio live on the DEVICE (AsyncStorage), not per-account.
-// Without this, signing out and into a different account inherits the previous
-// user's counters — which is how a brand-new account showed "4 games, 1 review".
+// Clear per-user state on logout so nothing bleeds into the next account. Server
+// data (reviews, library, lists, achievements, XP) is per-account already, so we
+// only reset in-memory stores and the device-local bio + achievement cache.
 async function clearLocalUserData() {
   try {
-    await achievementService.resetAchievements();
+    achievementService.clearCache();
     await AsyncStorage.removeItem('user_bio');
     useGameStore.setState({ libraryGames: [] });
     useReviewStore.setState({ reviews: [] });

@@ -1,8 +1,13 @@
 // Central HTTP client for the GameLog Node/Postgres backend.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// Resolved at build time from the mode-specific env file:
+//   dev  (npm run dev)      -> .env.development  (local/LAN backend)
+//   prod (build / export)   -> .env.production   (deployed backend)
+// The fallback is the DEPLOYED URL — a shipped build should never accidentally
+// point at a developer's localhost.
 export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001';
+  process.env.EXPO_PUBLIC_API_URL || 'https://gamelog-api-vhfs.onrender.com';
 
 const TOKEN_KEY = '@gamelog_auth_token';
 

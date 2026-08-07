@@ -2,6 +2,7 @@ const express = require('express');
 const { query } = require('../db/pool');
 const { requireAuth, optionalAuth } = require('../middleware/auth');
 const { award, XP_RULES } = require('../lib/xp');
+const { logActivity } = require('../lib/activity');
 
 const router = express.Router();
 
@@ -165,6 +166,12 @@ router.post('/', requireAuth, async (req, res) => {
     // XP is keyed to the review id, so it's granted once and survives a later
     // delete — you don't lose points for tidying up your profile.
     await award(req.user.id, 'review', rows[0].id, XP_RULES.review);
+    await logActivity(req.user.id, 'reviewed', {
+      gameId: rows[0].game_id,
+      gameName: rows[0].game_name,
+      gameCover: rows[0].game_cover,
+      meta: String(rows[0].rating),
+    });
 
     return res.status(201).json({ review: serialize(rows[0]) });
   } catch (err) {

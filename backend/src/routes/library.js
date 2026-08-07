@@ -2,6 +2,7 @@ const express = require('express');
 const { query } = require('../db/pool');
 const { requireAuth } = require('../middleware/auth');
 const { award, XP_RULES } = require('../lib/xp');
+const { logActivity } = require('../lib/activity');
 
 const router = express.Router();
 
@@ -65,6 +66,14 @@ router.post('/', requireAuth, async (req, res) => {
     );
     // Keyed by game id, so re-adding the same game never farms XP.
     await award(req.user.id, 'game_added', String(b.gameId), XP_RULES.game_added);
+    // Only manual adds are logged individually; Steam imports log one summary event.
+    if ((b.source || 'manual') !== 'steam') {
+      await logActivity(req.user.id, 'added_game', {
+        gameId: rows[0].game_id,
+        gameName: rows[0].game_name,
+        gameCover: rows[0].game_cover,
+      });
+    }
 
     return res.status(201).json({ game: serialize(rows[0]) });
   } catch (err) {

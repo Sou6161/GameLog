@@ -34,5 +34,8 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-# markdown docs (not tracked in git)
+# markdown docs (scratch notes) are not tracked — but keep the project docs.
 *.md
+!README.md
+!DEPLOYMENT.md
+!backend/README.md

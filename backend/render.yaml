@@ -1,0 +1,54 @@
+# Render Blueprint — deploys the GameLog backend. The database is Neon
+# (external managed Postgres), and media is stored on Cloudinary.
+# In the Render dashboard: New > Blueprint, point it at this repo, then paste
+# the secret values when prompted (they are NOT stored in git).
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: gamelog-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    # Apply the schema (idempotent) on every deploy, then start the server.
+    startCommand: npm run db:init && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: JWT_SECRET
+        generateValue: true          # Render generates once and keeps it stable
+      - key: JWT_EXPIRES_IN
+        value: 30d
+      - key: CORS_ORIGINS
+        value: "*"
+
+      # --- Secrets: set in the dashboard (sync:false = prompt, never in git) ---
+
+      # Neon Postgres pooled connection string
+      # (postgresql://USER:PASSWORD@...neon.tech/neondb?sslmode=require)
+      - key: DATABASE_URL
+        sync: false
+
+      # This service's own public URL, e.g. https://gamelog-backend.onrender.com
+      # Steam redirects the in-app login WebView back here. Set after first deploy.
+      - key: PUBLIC_BASE_URL
+        sync: false
+
+      # IGDB / Twitch — https://dev.twitch.tv/console/apps
+      - key: IGDB_CLIENT_ID
+        sync: false
+      - key: IGDB_CLIENT_SECRET
+        sync: false
+
+      # Steam Web API — https://steamcommunity.com/dev/apikey
+      - key: STEAM_API_KEY
+        sync: false
+
+      # Cloudinary media storage — https://cloudinary.com/console
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

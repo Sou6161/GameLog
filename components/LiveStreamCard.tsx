@@ -20,15 +20,12 @@ export const LiveStreamCard: React.FC<LiveStreamCardProps> = ({ stream, streamer
     Linking.openURL(twitchUrl);
   };
 
+  // Twitch thumbnails carry {width}/{height} templates. Returns null when there
+  // is no thumbnail so we can render a local fallback instead of hitting an
+  // external placeholder service.
   const getThumbnailUrl = () => {
-    if (!stream.thumbnail_url) {
-      return 'https://via.placeholder.com/320x180/9146FF/FFFFFF?text=No+Preview';
-    }
-    
-    // Replace template variables in thumbnail URL for better quality
-    return stream.thumbnail_url
-      .replace('{width}', '320')
-      .replace('{height}', '180');
+    if (!stream.thumbnail_url) return null;
+    return stream.thumbnail_url.replace('{width}', '320').replace('{height}', '180');
   };
 
   return (
@@ -46,11 +43,17 @@ export const LiveStreamCard: React.FC<LiveStreamCardProps> = ({ stream, streamer
     >
       {/* Stream Thumbnail */}
       <View style={{ position: 'relative' }}>
-        <Image
-          source={{ uri: getThumbnailUrl() }}
-          style={{ width: '100%', height: 160 }}
-          resizeMode="cover"
-        />
+        {getThumbnailUrl() ? (
+          <Image
+            source={{ uri: getThumbnailUrl() as string }}
+            style={{ width: '100%', height: 160 }}
+            resizeMode="cover"
+          />
+        ) : (
+          <View style={{ width: '100%', height: 160, backgroundColor: '#1A212A', alignItems: 'center', justifyContent: 'center' }}>
+            <Play size={34} color="#6E7B88" weight="fill" />
+          </View>
+        )}
         
         {/* Live Badge */}
         <View style={{

@@ -93,6 +93,22 @@ CREATE TABLE IF NOT EXISTS library_games (
 
 CREATE INDEX IF NOT EXISTS library_user_idx ON library_games (user_id, added_at DESC);
 
+-- Activity ----------------------------------------------------------------
+-- A per-user timeline of meaningful actions. Powers the profile Activity feed
+-- and the real day-streak (computed from the distinct days a user was active).
+CREATE TABLE IF NOT EXISTS activity_events (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type       TEXT NOT NULL,   -- reviewed | added_game | created_list | steam_sync
+  game_id    TEXT,
+  game_name  TEXT NOT NULL DEFAULT '',
+  game_cover TEXT NOT NULL DEFAULT '',
+  meta       TEXT NOT NULL DEFAULT '',  -- e.g. rating, or "N games"
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS activity_user_idx ON activity_events (user_id, created_at DESC);
+
 -- Lists -------------------------------------------------------------------
 -- Custom game lists. Previously these lived only in component state and were
 -- lost on every reload, which also made the profile's "lists" count meaningless.

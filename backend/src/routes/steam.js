@@ -10,6 +10,7 @@ const {
   matchGamesToIgdb,
 } = require('../lib/steam');
 const { awardMany, getXp, XP_RULES, playtimeXp } = require('../lib/xp');
+const { logActivity } = require('../lib/activity');
 
 const router = express.Router();
 const SECRET = process.env.JWT_SECRET || 'dev-insecure-secret-change-me';
@@ -276,6 +277,14 @@ router.post('/sync', requireAuth, async (req, res) => {
     }
     await awardMany(req.user.id, xpAwards);
     const xpAfter = await getXp(req.user.id);
+
+    // One summary activity entry for the whole sync (not one per game).
+    if (imported > 0) {
+      await logActivity(req.user.id, 'steam_sync', {
+        meta: `${imported}`,
+        gameName: `Imported ${imported} games from Steam`,
+      });
+    }
 
     return res.json({
       total: owned.length,

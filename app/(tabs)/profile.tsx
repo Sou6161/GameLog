@@ -28,6 +28,7 @@ import {
   Fire,
   Camera,
   X,
+  ListBullets,
 } from 'phosphor-react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useAuth } from '@/hooks/useAuth';
@@ -37,6 +38,8 @@ import { useListStore } from '@/store/listStore';
 import { useAchievements } from '@/hooks/useAchievements';
 import SteamConnectionCard from '@/components/SteamConnectionCard';
 import { XpService, XpState } from '@/services/xpService';
+import { ActivityService, ActivityEvent } from '@/services/activityService';
+import { formatReviewDate } from '@/lib/format';
 import { useConfirmation } from '@/hooks/useConfirmation';
 import ConfirmationModal from '@/components/ConfirmationModal';
 
@@ -63,15 +66,6 @@ interface UserStats {
   favoriteGenres: string[];
 }
 
-interface ActivityItem {
-  id: string;
-  type: string;
-  game: string;
-  action: string;
-  rating?: number;
-  date: string;
-  gameImage: string;
-}
 
 // Default avatar for new users
 const defaultAvatar = 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=120&h=120&crop=face';
@@ -148,8 +142,9 @@ export default function ProfileScreen() {
     ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
     : '—';
 
-  // Real activity data - would come from user's actual activity
-  const [recentActivity, setRecentActivity] = useState<ActivityItem[]>([]);
+  // Real activity feed + streak, both from the server.
+  const [recentActivity, setRecentActivity] = useState<ActivityEvent[]>([]);
+  const [streak, setStreak] = useState(0);
   
   // Real achievements data - loaded from achievement service
   const [achievements, setAchievements] = useState<Achievement[]>([]);
@@ -171,6 +166,12 @@ export default function ProfileScreen() {
       let cancelled = false;
       XpService.getXp().then((s) => {
         if (!cancelled && s) setXpState(s);
+      });
+      ActivityService.getActivity(30).then((a) => {
+        if (!cancelled) setRecentActivity(a);
+      });
+      ActivityService.getStreak().then((s) => {
+        if (!cancelled) setStreak(s);
       });
       // Pull the real review count for this user (another screen may have left
       // the shared review store holding a *game's* reviews instead of mine).
@@ -403,7 +404,7 @@ export default function ProfileScreen() {
           {/* Activity Streak */}
           <View className="w-[48%] mb-4 rounded-2xl p-4 items-center h-32" style={{ backgroundColor: colors.red }}>
             <Fire size={28} color={colors.void} weight="fill" />
-            <Text className="font-bold text-2xl mt-2" style={{ color: colors.void }}>{userStats.currentStreak}</Text>
+            <Text className="font-bold text-2xl mt-2" style={{ color: colors.void }}>{streak}</Text>
             <Text className="text-sm font-semibold" style={{ color: alpha(colors.void, 0.75), alignSelf: 'stretch', textAlign: 'center' }}>Day Streak</Text>
           </View>
 
@@ -517,49 +518,67 @@ export default function ProfileScreen() {
     </View>
   );
 
+  // Icon + accent + verb for each activity type.
+  const activityMeta = (type: ActivityEvent['type']) => {
+    switch (type) {
+      case 'reviewed': return { Icon: Star, color: colors.gold, verb: 'Reviewed' };
+      case 'added_game': return { Icon: GameController, color: colors.teal, verb: 'Added to library' };
+      case 'created_list': return { Icon: ListBullets, color: colors.cyan, verb: 'Created list' };
+      case 'steam_sync': return { Icon: GameController, color: colors.blue, verb: 'Synced Steam' };
+      default: return { Icon: GameController, color: colors.textMuted, verb: 'Activity' };
+    }
+  };
+
   const renderActivity = () => (
     <View className="mt-2">
-      <Text className="font-bold text-xl text-white mb-4">
-        Recent Activity
-      </Text>
+      <Text className="font-bold text-xl text-white mb-4">Recent Activity</Text>
       {recentActivity.length > 0 ? (
-        <View className="space-y-3">
-          {recentActivity.map((item) => (
-            <View key={item.id} className="bg-[#12171E] rounded-2xl p-4 border border-[#232C37]">
-              <View className="flex-row items-center">
-                <Image
-                  source={{ uri: item.gameImage }}
-                  className="w-14 h-14 rounded-xl"
-                />
-                <View className="flex-1 ml-4">
-                  <Text className="font-bold text-base text-white mb-1">{item.game}</Text>
-                  <Text className="text-[#AEB9C4] text-sm mb-2">{item.action}</Text>
-                  {item.rating && (
-                    <View className="flex-row items-center mb-1">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <Star
-                          key={star}
-                          size={14}
-                          color={star <= (item.rating || 0) ? '#FBBF24' : '#232C37'}
-                          weight={star <= (item.rating || 0) ? 'fill' : 'regular'}
-                        />
-                      ))}
-                    </View>
-                  )}
-                  <Text className="text-xs text-[#6E7B88]">{item.date}</Text>
+        <View>
+          {recentActivity.map((item) => {
+            const { Icon, color, verb } = activityMeta(item.type);
+            return (
+              <View
+                key={item.id}
+                className="flex-row items-center rounded-2xl p-3.5 mb-3"
+                style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
+              >
+                {item.gameCover ? (
+                  <Image source={{ uri: item.gameCover }} className="w-12 h-16 rounded-lg" />
+                ) : (
+                  <View className="w-12 h-16 rounded-lg items-center justify-center" style={{ backgroundColor: alpha(color, 0.16) }}>
+                    <Icon size={22} color={color} weight="fill" />
+                  </View>
+                )}
+                <View className="flex-1 ml-3">
+                  <View className="flex-row items-center mb-0.5">
+                    <Icon size={13} color={color} weight="fill" />
+                    <Text className="text-xs font-bold ml-1.5" style={{ color }}>{verb}</Text>
+                  </View>
+                  <Text className="font-semibold text-base" style={{ color: colors.text }} numberOfLines={1}>
+                    {item.gameName}
+                  </Text>
+                  <View className="flex-row items-center mt-1">
+                    {item.type === 'reviewed' && !!item.meta && (
+                      <View className="flex-row items-center mr-2">
+                        <Star size={12} color={colors.gold} weight="fill" />
+                        <Text className="text-xs font-bold ml-0.5" style={{ color: colors.gold }}>{item.meta}/10</Text>
+                      </View>
+                    )}
+                    <Text className="text-xs" style={{ color: colors.textMuted }}>{formatReviewDate(item.date)}</Text>
+                  </View>
                 </View>
               </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
       ) : (
         <View className="flex-1 justify-center items-center py-20">
-          <View className="w-20 h-20 rounded-full bg-[#12171E] justify-center items-center mb-4 border border-[#232C37]">
-            <GameController size={32} color="#AEB9C4" weight="bold" />
+          <View className="w-20 h-20 rounded-full justify-center items-center mb-4" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+            <GameController size={32} color={colors.textMuted} weight="bold" />
           </View>
           <Text className="text-white text-xl font-bold mb-2">No Activity Yet</Text>
-          <Text className="text-[#AEB9C4] text-center px-8">
-            Start playing and reviewing games to see your activity here!
+          <Text className="text-center px-8" style={{ color: colors.textMuted }}>
+            Review a game, add to your library, or sync Steam to see your activity here.
           </Text>
         </View>
       )}

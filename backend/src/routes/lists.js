@@ -2,6 +2,7 @@ const express = require('express');
 const { query } = require('../db/pool');
 const { requireAuth } = require('../middleware/auth');
 const { award, XP_RULES } = require('../lib/xp');
+const { logActivity } = require('../lib/activity');
 
 const router = express.Router();
 
@@ -103,6 +104,7 @@ router.post('/', requireAuth, async (req, res) => {
 
     // XP keyed by list id, so editing or re-saving never farms more.
     await award(req.user.id, 'list_created', list.id, XP_RULES.list_created);
+    await logActivity(req.user.id, 'created_list', { gameName: list.name });
 
     const all = await getLists(req.user.id);
     return res.status(201).json({ list: all.find((l) => l.id === list.id) });

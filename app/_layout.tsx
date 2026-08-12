@@ -5,19 +5,21 @@ import { StatusBar } from 'expo-status-bar';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { useFonts } from 'expo-font';
 import {
-  Orbitron_400Regular,
-  Orbitron_700Bold,
-  Orbitron_900Black,
-} from '@expo-google-fonts/orbitron';
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_700Bold,
-} from '@expo-google-fonts/inter';
+  SpaceGrotesk_300Light,
+  SpaceGrotesk_400Regular,
+  SpaceGrotesk_500Medium,
+  SpaceGrotesk_600SemiBold,
+  SpaceGrotesk_700Bold,
+} from '@expo-google-fonts/space-grotesk';
 import { Audiowide_400Regular } from '@expo-google-fonts/audiowide';
+import { Orbitron_700Bold, Orbitron_900Black } from '@expo-google-fonts/orbitron';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '../global.css';
+import { applyGlobalFont } from '@/lib/fonts';
+
+// Make Space Grotesk the app-wide default font (with correct weights).
+applyGlobalFont();
 import { useAuth } from '@/hooks/useAuth';
 import { AuthScreen } from '@/components/AuthScreen';
 import SplashScreen from '@/components/SplashScreen';
@@ -104,13 +106,14 @@ export default function RootLayout() {
   }, []);
 
   const [fontsLoaded, fontError] = useFonts({
-    'Orbitron_400Regular': Orbitron_400Regular,
-    'Orbitron_700Bold': Orbitron_700Bold,
-    'Orbitron_900Black': Orbitron_900Black,
-    'Inter_400Regular': Inter_400Regular,
-    'Inter_500Medium': Inter_500Medium,
-    'Inter_700Bold': Inter_700Bold,
-    'Audiowide_400Regular': Audiowide_400Regular,
+    SpaceGrotesk_300Light,
+    SpaceGrotesk_400Regular,
+    SpaceGrotesk_500Medium,
+    SpaceGrotesk_600SemiBold,
+    SpaceGrotesk_700Bold,
+    Audiowide_400Regular,
+    Orbitron_700Bold,
+    Orbitron_900Black,
   });
 
 

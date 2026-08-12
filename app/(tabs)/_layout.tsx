@@ -98,8 +98,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.teal,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: {
-          fontFamily: 'Inter_700Bold',
-          fontWeight: '700',
+          fontFamily: 'SpaceGrotesk_700Bold',
           fontSize: 11,
           marginTop: 4,
         },

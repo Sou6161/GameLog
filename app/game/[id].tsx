@@ -12,6 +12,7 @@ import {
   Modal,
   Platform,
   Linking,
+  Share as RNShare,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -32,6 +33,8 @@ import {
   ThumbsUp,
   PlayCircle,
   X,
+  ListPlus,
+  ShareNetwork,
 } from 'phosphor-react-native';
 import { useGameDetails } from '@/hooks/useGames';
 import { IGDBGame } from '@/services/igdbService';
@@ -47,6 +50,7 @@ import { useLiveStreams } from '@/hooks/useLiveStreams';
 import { LiveStreamCard } from '@/components/LiveStreamCard';
 import { twitchService } from '@/services/twitchService';
 import MediaPlayerModal, { PlayerMedia } from '@/components/MediaPlayerModal';
+import AddToListModal from '@/components/AddToListModal';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
@@ -80,6 +84,7 @@ function GameDetailScreen() {
   const [isVideoLoading, setIsVideoLoading] = useState(false);
   // In-app media player (YouTube videos + Twitch live streams)
   const [player, setPlayer] = useState<PlayerMedia | null>(null);
+  const [showAddToList, setShowAddToList] = useState(false);
   const [streamFilters, setStreamFilters] = useState({
     viewerCount: 'all', // all, low, medium, high
     language: 'all', // all, en, es, fr, de, etc.
@@ -226,6 +231,21 @@ function GameDetailScreen() {
       router.back();
     } else {
       router.push('/');
+    }
+  };
+
+  const handleShare = async () => {
+    if (!gameDetail) return;
+    const year = gameDetail.first_release_date
+      ? ` (${new Date(gameDetail.first_release_date * 1000).getFullYear()})`
+      : '';
+    const rating = gameDetail.total_rating ? ` — rated ${Math.round(gameDetail.total_rating)}/100` : '';
+    try {
+      await RNShare.share({
+        message: `Check out ${gameDetail.name}${year}${rating} on GameLog 🎮`,
+      });
+    } catch (error) {
+      // user dismissed the share sheet — nothing to do
     }
   };
 
@@ -413,12 +433,17 @@ function GameDetailScreen() {
             resizeMode="cover"
           />
 
-          {/* Back button */}
+          {/* Back + Share buttons */}
           <SafeAreaView edges={['top']} className="absolute top-0 left-0 right-0">
-            <View className="px-5 pt-2">
+            <View className="px-5 pt-2 flex-row items-center justify-between">
               <TouchableOpacity onPress={handleGoBack} className="w-10 h-10 rounded-full overflow-hidden" activeOpacity={0.85}>
                 <BlurView intensity={25} tint="dark" className="w-full h-full rounded-full justify-center items-center" style={{ backgroundColor: 'rgba(0,0,0,0.35)' }}>
                   <ArrowLeft size={20} color="#FFFFFF" weight="bold" />
+                </BlurView>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleShare} className="w-10 h-10 rounded-full overflow-hidden" activeOpacity={0.85}>
+                <BlurView intensity={25} tint="dark" className="w-full h-full rounded-full justify-center items-center" style={{ backgroundColor: 'rgba(0,0,0,0.35)' }}>
+                  <ShareNetwork size={19} color="#FFFFFF" weight="bold" />
                 </BlurView>
               </TouchableOpacity>
             </View>
@@ -1251,15 +1276,37 @@ function GameDetailScreen() {
                 }
               }}
               activeOpacity={0.9}
-              className="py-3.5 px-6 rounded-xl flex-row items-center justify-center"
+              className="py-3.5 px-5 rounded-xl flex-row items-center justify-center"
               style={{ backgroundColor: '#232C37', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}
             >
               <Star size={20} color="#FBBF24" weight="fill" />
               <Text className="ml-2 font-bold text-white">{hasReviewed ? 'Edit Review' : 'Review'}</Text>
             </TouchableOpacity>
+
+            {/* Add to a custom list */}
+            <TouchableOpacity
+              onPress={() => setShowAddToList(true)}
+              activeOpacity={0.9}
+              className="py-3.5 px-4 rounded-xl items-center justify-center"
+              style={{ backgroundColor: '#232C37', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}
+            >
+              <ListPlus size={22} color="#FFFFFF" weight="bold" />
+            </TouchableOpacity>
           </View>
         </SafeAreaView>
       </View>
+
+      {/* Add to list */}
+      <AddToListModal
+        visible={showAddToList}
+        onClose={() => setShowAddToList(false)}
+        game={gameDetail ? {
+          id: String(gameDetail.id),
+          title: gameDetail.name,
+          coverUrl: gameDetail.cover?.url ? gameDetail.cover.url.replace('t_thumb', 't_cover_small') : undefined,
+          genre: gameDetail.genres?.[0]?.name,
+        } : null}
+      />
       
       {/* Image Gallery Modal */}
       <ImageGalleryModal

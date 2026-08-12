@@ -30,6 +30,20 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS steam_connected_at   TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS steam_last_synced_at TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS users_steam_id_idx ON users (steam_id) WHERE steam_id IS NOT NULL;
 
+-- Security question — the email-free way to verify a forgot-password request.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS security_question    TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS security_answer_hash TEXT;
+
+-- Follows (social graph) --------------------------------------------------
+CREATE TABLE IF NOT EXISTS follows (
+  follower_id  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  following_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (follower_id, following_id),
+  CHECK (follower_id <> following_id)
+);
+CREATE INDEX IF NOT EXISTS follows_following_idx ON follows (following_id);
+
 -- Reviews ---------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS reviews (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),

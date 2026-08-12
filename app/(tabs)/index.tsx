@@ -7,9 +7,11 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Platform,
+  RefreshControl,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GameCard } from '@/components/GameCard';
@@ -32,6 +34,7 @@ import {
   Rocket,
   Diamond,
   CaretRight,
+  UsersThree,
 } from 'phosphor-react-native';
 
 function FeaturedGameCard({ game }: { game: IGDBGame }) {
@@ -212,21 +215,44 @@ function HomeContent() {
 
   const name = user?.username || 'Gamer';
 
+  const queryClient = useQueryClient();
+  const [refreshing, setRefreshing] = React.useState(false);
+  const onRefresh = React.useCallback(async () => {
+    setRefreshing(true);
+    await queryClient.invalidateQueries();
+    setRefreshing(false);
+  }, [queryClient]);
+
   return (
     <LinearGradient colors={gradients.screen} className="flex-1" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
       <StatusBar style="light" />
       <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
-        <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+        <ScrollView
+          className="flex-1"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 16 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.teal} colors={[colors.teal]} />}
+        >
           <View className="p-5">
             {/* Welcome */}
-            <View className="mb-8 mt-1">
-              <Text className="font-bold text-[30px] leading-9" style={{ color: colors.text }}>
-                Welcome back,{'\n'}
-                <Text style={{ color: colors.teal }}>{name}</Text>
-              </Text>
-              <Text className="font-normal text-base mt-2" style={{ color: colors.textDim }}>
-                Ready to level up your gaming experience?
-              </Text>
+            <View className="mb-8 mt-1 flex-row items-start justify-between">
+              <View className="flex-1 pr-3">
+                <Text className="font-bold text-[30px] leading-9" style={{ color: colors.text }}>
+                  Welcome back,{'\n'}
+                  <Text style={{ color: colors.teal }}>{name}</Text>
+                </Text>
+                <Text className="font-normal text-base mt-2" style={{ color: colors.textDim }}>
+                  Ready to level up your gaming experience?
+                </Text>
+              </View>
+              {/* Following feed */}
+              <TouchableOpacity
+                onPress={() => router.push('/feed' as any)}
+                className="w-11 h-11 rounded-2xl items-center justify-center mt-1"
+                style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
+              >
+                <UsersThree size={22} color={colors.tealBright} weight="fill" />
+              </TouchableOpacity>
             </View>
 
             {/* Steam import (one-time, dismissible) */}

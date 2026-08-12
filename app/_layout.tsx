@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
@@ -22,6 +23,7 @@ import { AuthScreen } from '@/components/AuthScreen';
 import SplashScreen from '@/components/SplashScreen';
 import { useSplashScreen } from '@/hooks/useSplashScreen';
 import AchievementUnlockedModal from '@/components/AchievementUnlockedModal';
+import Onboarding from '@/components/Onboarding';
 
 
 const queryClient = new QueryClient();
@@ -30,9 +32,23 @@ function AuthGate() {
   const { isAuthenticated, isLoading } = useAuth();
   const { isLoading: isSplashLoading } = useSplashScreen();
 
+  // First-run onboarding flag (null = still loading).
+  const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem('@onboarding_done')
+      .then((v) => setOnboarded(v === '1'))
+      .catch(() => setOnboarded(true));
+  }, []);
+
   // Show splash screen first - this should always show regardless of auth state
   if (isSplashLoading) {
     return <SplashScreen onFinish={() => {}} />;
+  }
+
+  // Show onboarding once, before auth, on first launch.
+  if (onboarded === null) return null;
+  if (!onboarded) {
+    return <Onboarding onDone={() => setOnboarded(true)} />;
   }
 
   // After splash screen, check authentication

@@ -426,9 +426,9 @@ Data: ${JSON.stringify(exportData, null, 2)}`,
                 <>
                   {renderSettingItem({
                     icon: User,
-                    title: 'View Profile',
-                    subtitle: user?.username ? `Signed in as ${user.username}` : 'View and edit your profile',
-                    onPress: () => router.push('/(tabs)/profile'),
+                    title: 'Edit Profile',
+                    subtitle: user?.username ? `Signed in as ${user.username}` : 'Change your name and password',
+                    onPress: () => router.push('/edit-profile' as any),
                   })}
                   {renderSettingItem({
                     icon: SignOut,

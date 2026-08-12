@@ -96,6 +96,18 @@ export function useAuth() {
     return updated;
   };
 
+  // Update the display name and refresh the store.
+  const updateUsername = async (username: string) => {
+    const updated = await authService.updateProfile({ username });
+    applyUser(updated);
+    return updated;
+  };
+
+  // Change password (server verifies the current one).
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    await authService.changePassword(currentPassword, newPassword);
+  };
+
   // Permanently delete the account, then clear local session.
   const deleteAccount = async () => {
     await authService.deleteAccount();
@@ -127,10 +139,16 @@ export function useAuth() {
     }
   };
 
-  const register = async (email: string, password: string, username: string) => {
+  const register = async (
+    email: string,
+    password: string,
+    username: string,
+    securityQuestion: string,
+    securityAnswer: string
+  ) => {
     try {
       setLoading(true);
-      await authService.register({ email, password, username });
+      await authService.register({ email, password, username, securityQuestion, securityAnswer });
       await login(email, password);
     } catch (error) {
       setLoading(false);
@@ -158,6 +176,8 @@ export function useAuth() {
     updateAvatar,
     saveAvatarUrl,
     updateSettings,
+    updateUsername,
+    changePassword,
     deleteAccount,
   };
 }

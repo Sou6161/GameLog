@@ -51,6 +51,10 @@ interface RequestOptions {
   auth?: boolean; // attach Bearer token if available
 }
 
+// Generous enough to survive a Render free-tier cold start (~20–40s), but not
+// infinite — a hung request now fails with a clear message instead of freezing.
+const REQUEST_TIMEOUT_MS = 45000;
+
 export async function apiRequest<T = any>(
   path: string,
   { method = 'GET', body, auth = false }: RequestOptions = {}
@@ -64,11 +68,26 @@ export async function apiRequest<T = any>(
     if (token) headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+  } catch (err: any) {
+    // Turn low-level failures into readable, actionable messages.
+    if (err?.name === 'AbortError') {
+      throw new ApiError('The server took too long to respond — it may be waking up. Please try again in a moment.', 0);
+    }
+    throw new ApiError('Cannot reach the server. Check your internet connection and try again.', 0);
+  } finally {
+    clearTimeout(timer);
+  }
 
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;

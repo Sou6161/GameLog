@@ -1,13 +1,14 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Star, Lock } from 'phosphor-react-native';
+import { ArrowLeft, Star, Lock, UserPlus, Check } from 'phosphor-react-native';
 import CommunityReviewCard from '@/components/CommunityReviewCard';
 import { ReviewService } from '@/services/reviewService';
+import { SocialService } from '@/services/socialService';
 import { colors, gradients, glow, alpha } from '@/constants/theme';
 import { formatReviewDate } from '@/lib/format';
 
@@ -20,6 +21,35 @@ export default function PublicProfileScreen() {
     enabled: !!id,
     staleTime: 5 * 60 * 1000,
   });
+
+  // Follow state (optimistic), seeded from the fetched profile.
+  const [following, setFollowing] = useState(false);
+  const [followers, setFollowers] = useState(0);
+  const [followBusy, setFollowBusy] = useState(false);
+  useEffect(() => {
+    if (userQ.data) {
+      setFollowing(!!userQ.data.isFollowing);
+      setFollowers(userQ.data.followers || 0);
+    }
+  }, [userQ.data?.isFollowing, userQ.data?.followers]);
+
+  const toggleFollow = async () => {
+    if (followBusy) return;
+    const prevF = following, prevN = followers;
+    setFollowing(!prevF);
+    setFollowers(prevN + (prevF ? -1 : 1));
+    setFollowBusy(true);
+    try {
+      const res = await SocialService.toggleFollow(String(id));
+      setFollowing(res.following);
+      setFollowers(res.followers);
+    } catch {
+      setFollowing(prevF);
+      setFollowers(prevN);
+    } finally {
+      setFollowBusy(false);
+    }
+  };
   const reviewsQ = useQuery({
     queryKey: ['publicUserReviews', id],
     queryFn: () => ReviewService.getUserPublicReviews(String(id)),
@@ -83,21 +113,38 @@ export default function PublicProfileScreen() {
               )}
 
               {/* Stat pills */}
-              <View className="flex-row gap-3 mt-4">
-                <View className="items-center px-5 py-3 rounded-2xl" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
-                  <Text className="font-bold text-xl" style={{ color: colors.text }}>{reviews.length}</Text>
-                  <Text className="text-xs" style={{ color: colors.textMuted }}>Reviews</Text>
-                </View>
-                {avgRating && (
-                  <View className="items-center px-5 py-3 rounded-2xl" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
-                    <View className="flex-row items-center">
-                      <Star size={16} color={colors.gold} weight="fill" />
-                      <Text className="font-bold text-xl ml-1" style={{ color: colors.gold }}>{avgRating}</Text>
-                    </View>
-                    <Text className="text-xs" style={{ color: colors.textMuted }}>Avg rating</Text>
-                  </View>
-                )}
+              <View className="flex-row gap-2.5 mt-4">
+                <Stat value={followers} label="Followers" />
+                <Stat value={user.following || 0} label="Following" />
+                <Stat value={reviews.length} label="Reviews" />
+                {avgRating && <Stat value={avgRating} label="Avg" gold />}
               </View>
+
+              {/* Follow button (not shown on your own profile) */}
+              {!user.isSelf && (
+                <TouchableOpacity
+                  onPress={toggleFollow}
+                  activeOpacity={0.9}
+                  className="flex-row items-center justify-center mt-5 px-8 py-3 rounded-2xl"
+                  style={
+                    following
+                      ? { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }
+                      : { backgroundColor: colors.teal, ...glow(colors.teal, 0.35, 12) }
+                  }
+                >
+                  {following ? (
+                    <>
+                      <Check size={18} color={colors.tealBright} weight="bold" />
+                      <Text className="font-bold text-base ml-2" style={{ color: colors.tealBright }}>Following</Text>
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus size={18} color={colors.void} weight="bold" />
+                      <Text className="font-bold text-base ml-2" style={{ color: colors.void }}>Follow</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              )}
             </View>
 
             {/* Their reviews */}
@@ -139,5 +186,14 @@ export default function PublicProfileScreen() {
         )}
       </SafeAreaView>
     </LinearGradient>
+  );
+}
+
+function Stat({ value, label, gold }: { value: number | string; label: string; gold?: boolean }) {
+  return (
+    <View className="items-center px-4 py-3 rounded-2xl" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, minWidth: 76 }}>
+      <Text className="font-bold text-lg" style={{ color: gold ? colors.gold : colors.text }}>{value}</Text>
+      <Text className="text-[11px] mt-0.5" style={{ color: colors.textMuted }}>{label}</Text>
+    </View>
   );
 }

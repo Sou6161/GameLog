@@ -10,6 +10,7 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -185,6 +186,24 @@ export default function ProfileScreen() {
     }, [user?.id])
   );
   
+  // Pull-to-refresh: re-run every data source the profile shows.
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        XpService.getXp().then((s) => s && setXpState(s)),
+        ActivityService.getActivity(30).then(setRecentActivity),
+        ActivityService.getStreak().then(setStreak),
+        user?.id ? fetchUserReviews(user.id) : Promise.resolve(),
+        fetchLists(),
+        loadAchievementData(),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [user?.id]);
+
   // Load bio independently to avoid conflicts
   useEffect(() => {
     loadBioFromStorage();
@@ -720,10 +739,11 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        <ScrollView 
-          className="flex-1" 
+        <ScrollView
+          className="flex-1"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? 120 : 100 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.teal} colors={[colors.teal]} />}
         >
           <View className="px-5 pb-8">
             {/* Profile Header */}

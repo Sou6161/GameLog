@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, Image, Platform } from 'react-native';
+import { View, Text, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, Image, Platform, RefreshControl } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useQueryClient } from '@tanstack/react-query';
 import { MagnifyingGlass, TrendUp, Fire, X, Sparkle, Compass, Star, CaretRight, GameController } from 'phosphor-react-native';
 import { router } from 'expo-router';
 import { GameCard } from '@/components/GameCard';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { igdbService } from '@/services/igdbService';
 import { useFeaturedGames, useTrendingGames, useRecentlyReleasedGames } from '@/hooks/useGames';
 import { useConfirmation } from '@/hooks/useConfirmation';
@@ -73,6 +75,35 @@ export default function DiscoverScreen() {
   const { data: trendingGames = [], isLoading: loadingTrending } = useTrendingGames();
   const { data: newReleases = [], isLoading: loadingNewReleases } = useRecentlyReleasedGames();
 
+  // Recent searches (persisted, most-recent first, capped).
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  useEffect(() => {
+    AsyncStorage.getItem('@recent_searches')
+      .then((raw) => raw && setRecentSearches(JSON.parse(raw)))
+      .catch(() => {});
+  }, []);
+  const saveRecent = useCallback((q: string) => {
+    const term = q.trim();
+    if (term.length < 2) return;
+    setRecentSearches((prev) => {
+      const next = [term, ...prev.filter((t) => t.toLowerCase() !== term.toLowerCase())].slice(0, 8);
+      AsyncStorage.setItem('@recent_searches', JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+  const clearRecent = useCallback(() => {
+    setRecentSearches([]);
+    AsyncStorage.removeItem('@recent_searches').catch(() => {});
+  }, []);
+
+  const queryClient = useQueryClient();
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await queryClient.invalidateQueries();
+    setRefreshing(false);
+  }, [queryClient]);
+
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(searchQuery), 500);
     return () => clearTimeout(timer);
@@ -92,6 +123,7 @@ export default function DiscoverScreen() {
       try {
         const results = await igdbService.searchGames(debouncedQuery, 20);
         setSearchResults(results);
+        if (results.length > 0) saveRecent(debouncedQuery);
       } catch (error) {
         console.error('Search error:', error);
         showConfirmation('Error', 'Failed to search games. Please try again.', () => {}, 'warning', 'OK', '');
@@ -149,7 +181,13 @@ export default function DiscoverScreen() {
     <LinearGradient colors={gradients.screen} className="flex-1" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
       <StatusBar style="light" />
       <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
-        <ScrollView className="flex-1" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? 120 : 110 }}>
+        <ScrollView
+          className="flex-1"
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? 120 : 110 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.teal} colors={[colors.teal]} />}
+        >
           <View className="px-5 pt-2 pb-8">
             {/* Title */}
             <View className="flex-row items-center gap-3 mb-5">
@@ -189,6 +227,31 @@ export default function DiscoverScreen() {
             </View>
 
             {renderSearchResults()}
+
+            {/* Recent searches (only on the default view) */}
+            {!hasSearched && searchQuery.trim().length === 0 && recentSearches.length > 0 && (
+              <View className="mb-7">
+                <View className="flex-row items-center justify-between mb-3">
+                  <Text className="font-bold text-base" style={{ color: colors.text }}>Recent searches</Text>
+                  <TouchableOpacity onPress={clearRecent} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                    <Text className="text-xs font-semibold" style={{ color: colors.textMuted }}>Clear</Text>
+                  </TouchableOpacity>
+                </View>
+                <View className="flex-row flex-wrap gap-2">
+                  {recentSearches.map((term) => (
+                    <TouchableOpacity
+                      key={term}
+                      onPress={() => setSearchQuery(term)}
+                      className="flex-row items-center px-3.5 py-2 rounded-full"
+                      style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
+                    >
+                      <MagnifyingGlass size={13} color={colors.textMuted} weight="bold" />
+                      <Text className="text-sm ml-1.5" style={{ color: colors.textDim }}>{term}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            )}
 
             {!hasSearched && (
               <>

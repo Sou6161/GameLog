@@ -29,6 +29,10 @@ export interface PublicUser {
   avatarUrl: string;
   createdAt?: string;
   private?: boolean;
+  followers?: number;
+  following?: number;
+  isFollowing?: boolean;
+  isSelf?: boolean;
 }
 
 export class ReviewService {

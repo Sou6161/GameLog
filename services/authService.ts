@@ -9,6 +9,8 @@ export interface RegisterCredentials {
   email: string;
   password: string;
   username: string;
+  securityQuestion: string;
+  securityAnswer: string;
 }
 
 // Backend user shape.
@@ -60,11 +62,11 @@ function toAppUser(user: BackendUser): AppUser {
 
 class AuthService {
   // Register new user
-  async register({ email, password, username }: RegisterCredentials): Promise<AppUser> {
+  async register({ email, password, username, securityQuestion, securityAnswer }: RegisterCredentials): Promise<AppUser> {
     try {
       const res = await apiRequest<AuthResponse>('/api/auth/register', {
         method: 'POST',
-        body: { email, password, username },
+        body: { email, password, username, securityQuestion, securityAnswer },
       });
       await setToken(res.token);
       return toAppUser(res.user);
@@ -153,6 +155,32 @@ class AuthService {
       body: patch,
     });
     return toAppUser(res.user);
+  }
+
+  // Change the signed-in user's password (verifies the current one server-side).
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await apiRequest('/api/auth/change-password', {
+      method: 'POST',
+      auth: true,
+      body: { currentPassword, newPassword },
+    });
+  }
+
+  // Fetch the security question set for an account (for password recovery).
+  async getSecurityQuestion(email: string): Promise<string> {
+    const res = await apiRequest<{ question: string }>('/api/auth/security-question', {
+      method: 'POST',
+      body: { email },
+    });
+    return res.question;
+  }
+
+  // Reset the password by answering the security question.
+  async resetPassword(email: string, answer: string, newPassword: string): Promise<void> {
+    await apiRequest('/api/auth/reset-password', {
+      method: 'POST',
+      body: { email, answer, newPassword },
+    });
   }
 
   // Permanently delete the current account (and all its data) on the backend,

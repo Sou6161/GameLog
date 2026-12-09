@@ -36,8 +36,7 @@ interface TwitchGame {
   box_art_url: string;
 }
 
-// Twitch is proxied through the GameLog backend (which manages an auto-refreshing
-// app access token). No credentials or tokens live in the client anymore.
+// Proxied through the backend, which manages the app token; no credentials in the client.
 class TwitchService {
   async getLiveStreamsByGame(gameName: string, limit: number = 20): Promise<TwitchStream[]> {
     try {

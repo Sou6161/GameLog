@@ -6,14 +6,12 @@ const { logActivity } = require('../lib/activity');
 
 const router = express.Router();
 
-// Replace a list's games with the given set (lists are edited wholesale by the
-// client, so this is simpler and safer than diffing).
+// Replace a list's games wholesale (the client edits lists as a whole).
 async function setListGames(listId, games) {
   await query('DELETE FROM game_list_items WHERE list_id = $1', [listId]);
   const items = (games || []).filter((g) => g && (g.id ?? g.gameId));
   if (items.length === 0) return;
 
-  // De-dupe by game id — the same game can't be in a list twice.
   const seen = new Set();
   const rows = [];
   items.forEach((g) => {
@@ -40,7 +38,6 @@ async function setListGames(listId, games) {
   );
 }
 
-// Fetch lists (with their games) for a user.
 async function getLists(userId) {
   const { rows: lists } = await query(
     'SELECT * FROM game_lists WHERE user_id = $1 ORDER BY created_at DESC',
@@ -76,7 +73,6 @@ async function getLists(userId) {
   }));
 }
 
-// GET /api/lists
 router.get('/', requireAuth, async (req, res) => {
   try {
     return res.json({ lists: await getLists(req.user.id) });
@@ -86,7 +82,6 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/lists
 router.post('/', requireAuth, async (req, res) => {
   try {
     const { name, description, games } = req.body || {};
@@ -114,7 +109,6 @@ router.post('/', requireAuth, async (req, res) => {
   }
 });
 
-// PATCH /api/lists/:id
 router.patch('/:id', requireAuth, async (req, res) => {
   try {
     const existing = await query('SELECT * FROM game_lists WHERE id = $1 AND user_id = $2', [
@@ -147,7 +141,7 @@ router.patch('/:id', requireAuth, async (req, res) => {
   }
 });
 
-// DELETE /api/lists/:id  (items cascade)
+// List items are removed by ON DELETE CASCADE.
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
     await query('DELETE FROM game_lists WHERE id = $1 AND user_id = $2', [

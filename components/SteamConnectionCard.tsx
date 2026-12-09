@@ -5,8 +5,7 @@ import { GameController, CheckCircle, CaretRight } from 'phosphor-react-native';
 import { colors, glow, alpha } from '@/constants/theme';
 import { SteamService, SteamStatus } from '@/services/steamService';
 
-// The permanent home for the Steam feature (the Home banner is dismissible, so
-// this is how users find it afterwards).
+// Permanent entry point for Steam, since the Home banner can be dismissed.
 export default function SteamConnectionCard() {
   const [status, setStatus] = useState<SteamStatus | null>(null);
 

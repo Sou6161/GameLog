@@ -24,7 +24,6 @@ interface GameState {
   setCurrentGame: (game: Game) => void;
   setRecentGames: (games: Game[]) => void;
   setTrendingGames: (games: Game[]) => void;
-  // Library is persisted on the backend (so Steam imports survive restarts).
   fetchLibrary: () => Promise<void>;
   addToLibrary: (game: Partial<LibraryGame> & { id: string; title: string }) => Promise<void>;
   removeFromLibrary: (id: string) => Promise<void>;

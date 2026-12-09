@@ -13,7 +13,6 @@ import { colors, gradients, accents, glow, alpha } from '@/constants/theme';
 const FETCH_LIMIT = 60; // pulled once, then paginated client-side
 const PER_PAGE = 20;
 
-// Map a category slug to its title, accent color, and data fetcher.
 const CATEGORIES: Record<string, { title: string; color: string; fetch: (n: number) => Promise<IGDBGame[]> }> = {
   featured: { title: 'Featured Games', color: accents.featured.color, fetch: (n) => igdbService.getFeaturedGames(n) },
   trending: { title: 'Trending Now', color: accents.trending.color, fetch: (n) => igdbService.getTrendingGames(n) },
@@ -33,7 +32,6 @@ export default function CategoryScreen() {
   const [page, setPage] = React.useState(1);
   const scrollRef = React.useRef<ScrollView>(null);
 
-  // 2-column grid sizing.
   const H_PAD = 16;
   const GAP = 14;
   const itemW = Math.floor((width - H_PAD * 2 - GAP) / 2);
@@ -62,7 +60,6 @@ export default function CategoryScreen() {
     <LinearGradient colors={gradients.screen} className="flex-1" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
       <StatusBar style="light" />
       <SafeAreaView className="flex-1" edges={['top', 'left', 'right', 'bottom']}>
-        {/* Header */}
         <View className="flex-row items-center gap-3 px-5 pt-2 pb-4">
           <TouchableOpacity
             onPress={goBack}
@@ -99,14 +96,12 @@ export default function CategoryScreen() {
           </View>
         ) : (
           <ScrollView ref={scrollRef} className="flex-1" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 28 }}>
-            {/* Grid */}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: H_PAD }}>
               {pageGames.map((game: IGDBGame) => (
                 <GameCard key={game.id} game={game} width={itemW} />
               ))}
             </View>
 
-            {/* Pagination */}
             {totalPages > 1 && (
               <View className="flex-row items-center justify-center gap-4 mt-4 px-5">
                 <TouchableOpacity

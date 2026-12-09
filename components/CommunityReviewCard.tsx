@@ -41,7 +41,6 @@ export default function CommunityReviewCard({ review, onUserPress, onHelpful, ga
         </View>
       )}
 
-      {/* Reviewer */}
       <TouchableOpacity className="flex-row items-center mb-3" onPress={() => onUserPress?.(review.userId)} activeOpacity={0.7}>
         <View className="relative">
           {review.userAvatar ? (
@@ -61,24 +60,20 @@ export default function CommunityReviewCard({ review, onUserPress, onHelpful, ga
           <Text className="font-semibold text-base" style={{ color: colors.text }} numberOfLines={1}>{review.username}</Text>
           <Text className="text-sm mt-0.5" style={{ color: colors.textMuted }}>{formatReviewDate(review.date)}</Text>
         </View>
-        {/* Rating pill */}
         <View className="flex-row items-center px-2.5 py-1 rounded-full" style={{ backgroundColor: alpha(colors.gold, 0.14) }}>
           <Star size={13} color={colors.gold} weight="fill" />
           <Text className="font-bold text-sm ml-1" style={{ color: colors.gold }}>{rating10}/10</Text>
         </View>
       </TouchableOpacity>
 
-      {/* Stars */}
       <View className="flex-row items-center mb-2.5">
         {Array.from({ length: 5 }, (_, i) => (
           <Star key={i} size={14} color={i < stars ? colors.gold : alpha(colors.text, 0.16)} weight={i < stars ? 'fill' : 'regular'} />
         ))}
       </View>
 
-      {/* Text */}
       {!!review.reviewText && <Text className="text-sm leading-6 mb-3" style={{ color: colors.textDim }}>{review.reviewText}</Text>}
 
-      {/* Play details */}
       {(review.playTime || review.difficulty || review.platform) && (
         <View className="flex-row flex-wrap gap-2 mb-3">
           {review.playTime && (
@@ -101,7 +96,6 @@ export default function CommunityReviewCard({ review, onUserPress, onHelpful, ga
         </View>
       )}
 
-      {/* Tags */}
       {review.tags && review.tags.length > 0 && (
         <View className="flex-row flex-wrap gap-2 mb-3">
           {review.tags.slice(0, 4).map((tag, i) => (
@@ -112,7 +106,6 @@ export default function CommunityReviewCard({ review, onUserPress, onHelpful, ga
         </View>
       )}
 
-      {/* Helpful */}
       <View className="flex-row items-center justify-between pt-1" style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
         <TouchableOpacity
           onPress={() => onHelpful?.(review.id)}

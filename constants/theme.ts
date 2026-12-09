@@ -1,32 +1,20 @@
-/**
- * GameLog design system — "Arcade Neon" (solid-color edition).
- *
- * Rules:
- *  - The ONLY gradient in the app is the screen background (`gradients.screen`).
- *    Everything else uses flat, single colors.
- *  - No purple / pink / fuchsia. The accent set is teal-led and colorful:
- *    teal, cyan, blue, sky, green, lime, gold, amber, orange, coral, red, yellow.
- */
+// GameLog "Arcade Neon" design system: the screen background is the only gradient; no purple/pink.
 import type { ColorValue } from 'react-native';
 
 export const colors = {
-  // Layered base (cool slate-black)
   void: '#06090D',
   bg: '#0A0E13',
   surface: '#12171E',
   surfaceAlt: '#1A212A',
   elevated: '#232C37',
 
-  // Hairline borders
   border: 'rgba(255,255,255,0.07)',
   borderStrong: 'rgba(255,255,255,0.14)',
 
-  // Text
   text: '#F2F6F8',
   textDim: '#AEB9C4',
   textMuted: '#6E7B88',
 
-  // Accents (no purple/pink)
   teal: '#14C8B0',
   tealBright: '#2DD4BF',
   cyan: '#22D3EE',
@@ -41,7 +29,6 @@ export const colors = {
   red: '#EF4444',
   yellow: '#FACC15',
 
-  // Semantic
   primary: '#14C8B0',
   success: '#34D399',
   warning: '#F59E0B',
@@ -50,15 +37,12 @@ export const colors = {
 
 type Grad = readonly [ColorValue, ColorValue, ...ColorValue[]];
 
-// The single permitted gradient: the app background.
 export const gradients = {
   screen: ['#0A0E13', '#0C1218', '#0E151C'] as Grad,
 };
 
-/** A solid, semi-transparent dark overlay to keep text legible over cover art. */
 export const coverOverlay = 'rgba(6,9,13,0.72)';
 
-/** Per-section flat accent color. */
 export const accents: Record<string, { color: string }> = {
   featured: { color: colors.coral },
   trending: { color: colors.orange },
@@ -78,7 +62,6 @@ export const radius = {
   pill: 999,
 };
 
-/** Build a React Native glow shadow for a given accent color. */
 export function glow(color: string, opacity = 0.5, r = 14) {
   return {
     shadowColor: color,
@@ -89,7 +72,6 @@ export function glow(color: string, opacity = 0.5, r = 14) {
   };
 }
 
-/** Convert a 6-digit hex + alpha (0-1) to an rgba string. */
 export function alpha(hex: string, a: number) {
   const h = hex.replace('#', '');
   const r = parseInt(h.substring(0, 2), 16);

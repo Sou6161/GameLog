@@ -28,7 +28,6 @@ function SectionTitle({ title, icon: Icon, color }: { title: string; icon: any; 
   );
 }
 
-// Full-width vertical search result row.
 function ResultRow({ game }: { game: any }) {
   const rating = game.rating ? (game.rating / 10).toFixed(1) : null;
   const genre = game.genres && game.genres.length > 0 ? game.genres[0].name : null;
@@ -166,7 +165,6 @@ export default function DiscoverScreen() {
     }
 
     if (searchResults.length > 0) {
-      // Vertical, top-to-bottom list of results
       return (
         <View className="mb-2">
           <SectionTitle title={`Results (${searchResults.length})`} icon={MagnifyingGlass} color={accents.top.color} />
@@ -189,7 +187,6 @@ export default function DiscoverScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.teal} colors={[colors.teal]} />}
         >
           <View className="px-5 pt-2 pb-8">
-            {/* Title */}
             <View className="flex-row items-center gap-3 mb-5">
               <View style={{ width: 42, height: 42, borderRadius: 14, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.cyan, ...glow(colors.cyan, 0.4, 10) }}>
                 <Compass size={22} color={colors.void} weight="fill" />
@@ -200,7 +197,6 @@ export default function DiscoverScreen() {
               </View>
             </View>
 
-            {/* Search Bar */}
             <View
               className="flex-row items-center rounded-2xl px-4 py-3.5 mb-7"
               style={{ backgroundColor: colors.surface, borderWidth: 1.5, borderColor: focused ? colors.teal : colors.border }}
@@ -228,7 +224,6 @@ export default function DiscoverScreen() {
 
             {renderSearchResults()}
 
-            {/* Recent searches (only on the default view) */}
             {!hasSearched && searchQuery.trim().length === 0 && recentSearches.length > 0 && (
               <View className="mb-7">
                 <View className="flex-row items-center justify-between mb-3">

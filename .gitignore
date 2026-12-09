@@ -27,8 +27,7 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files (machine-specific). .env.production is committed on purpose —
-# it holds only the public backend URL that gets inlined into the client anyway.
+# local env files; .env.production is committed on purpose (it only holds the public backend URL).
 .env
 .env.local
 .env.*.local
@@ -43,3 +42,6 @@ yarn-error.*
 !README.md
 !DEPLOYMENT.md
 !backend/README.md
+
+# Personal interview-prep material: kept locally, never published
+docs/

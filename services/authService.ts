@@ -13,7 +13,6 @@ export interface RegisterCredentials {
   securityAnswer: string;
 }
 
-// Backend user shape.
 interface BackendUser {
   id: string;
   email: string;
@@ -30,8 +29,7 @@ interface AuthResponse {
   user: BackendUser;
 }
 
-// App-facing user shape. Keeps the `$id`/`name` fields the rest of the app
-// already reads so downstream code is unchanged.
+// App-facing user shape; keeps the `$id`/`name` fields the rest of the app reads.
 export interface AppUser {
   $id: string;
   id: string;
@@ -61,7 +59,6 @@ function toAppUser(user: BackendUser): AppUser {
 }
 
 class AuthService {
-  // Register new user
   async register({ email, password, username, securityQuestion, securityAnswer }: RegisterCredentials): Promise<AppUser> {
     try {
       const res = await apiRequest<AuthResponse>('/api/auth/register', {
@@ -76,7 +73,6 @@ class AuthService {
     }
   }
 
-  // Login user
   async login({ email, password }: LoginCredentials): Promise<AppUser> {
     try {
       const res = await apiRequest<AuthResponse>('/api/auth/login', {
@@ -91,7 +87,6 @@ class AuthService {
     }
   }
 
-  // Logout user
   async logout(): Promise<void> {
     try {
       await apiRequest('/api/auth/logout', { method: 'POST', auth: true });
@@ -103,10 +98,7 @@ class AuthService {
     }
   }
 
-  // Get current user.
-  //  - returns null when there is no token or the token is rejected (401)
-  //  - THROWS on transient failures (network/5xx) so callers can keep the
-  //    existing session instead of logging the user out on a blip.
+  // Returns null when logged out (no token or 401); throws on transient errors so the session is kept.
   async getCurrentUser(): Promise<AppUser | null> {
     const token = await getToken();
     if (!token) return null;
@@ -115,22 +107,18 @@ class AuthService {
       return toAppUser(res.user);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        // Genuinely unauthenticated — clear the stale token.
         await setToken(null);
         return null;
       }
-      // Transient error (server unreachable, 5xx, timeout): don't touch the token.
       throw error;
     }
   }
 
-  // Check if user is authenticated
   async isAuthenticated(): Promise<boolean> {
     const user = await this.getCurrentUser();
     return !!user;
   }
 
-  // Upload an image (data URI) to media storage; returns the hosted URL.
   async uploadImage(dataUri: string, kind: 'avatar' | 'image' | 'video' | 'doc' = 'image'): Promise<string> {
     const res = await apiRequest<{ url: string }>('/api/uploads', {
       method: 'POST',
@@ -140,8 +128,6 @@ class AuthService {
     return res.url;
   }
 
-  // Update the current user's profile (avatar, username, privacy) and return
-  // the fresh user.
   async updateProfile(patch: {
     avatarUrl?: string;
     username?: string;
@@ -157,7 +143,6 @@ class AuthService {
     return toAppUser(res.user);
   }
 
-  // Change the signed-in user's password (verifies the current one server-side).
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
     await apiRequest('/api/auth/change-password', {
       method: 'POST',
@@ -166,7 +151,6 @@ class AuthService {
     });
   }
 
-  // Fetch the security question set for an account (for password recovery).
   async getSecurityQuestion(email: string): Promise<string> {
     const res = await apiRequest<{ question: string }>('/api/auth/security-question', {
       method: 'POST',
@@ -175,7 +159,6 @@ class AuthService {
     return res.question;
   }
 
-  // Reset the password by answering the security question.
   async resetPassword(email: string, answer: string, newPassword: string): Promise<void> {
     await apiRequest('/api/auth/reset-password', {
       method: 'POST',
@@ -183,8 +166,6 @@ class AuthService {
     });
   }
 
-  // Permanently delete the current account (and all its data) on the backend,
-  // then clear the local token.
   async deleteAccount(): Promise<void> {
     try {
       await apiRequest('/api/users/me', { method: 'DELETE', auth: true });

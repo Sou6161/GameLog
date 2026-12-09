@@ -6,8 +6,7 @@ const { logActivity } = require('../lib/activity');
 
 const router = express.Router();
 
-// Reviews are read with the reviewer's CURRENT username/avatar (from the users
-// table) plus the "helpful" vote count and whether the requester voted.
+// Reviews join the reviewer's current username/avatar, the helpful count and my vote.
 const SELECT_WITH_META = `
   SELECT
     r.*,
@@ -21,7 +20,6 @@ const SELECT_WITH_META = `
   LEFT JOIN review_votes mv ON mv.review_id = r.id AND mv.user_id = $1
 `;
 
-// Map a DB row to the shape the client expects (with a `$id` field).
 function serialize(row) {
   return {
     $id: row.id,
@@ -67,8 +65,7 @@ router.get('/', optionalAuth, async (req, res) => {
       conditions.push(`r.is_public = $${params.length}`);
     }
 
-    // Privacy: hide reviews from authors who made their profile private or
-    // turned off "show reviews" — except from the author themselves ($1 = me).
+    // Hide reviews from private profiles or authors with "show reviews" off, except my own.
     conditions.push(
       `(r.user_id IS NOT DISTINCT FROM $1 OR (COALESCE(u.profile_private, false) = false AND COALESCE(u.show_reviews, true) = true))`
     );
@@ -94,7 +91,6 @@ router.get('/', optionalAuth, async (req, res) => {
   }
 });
 
-// GET /api/reviews/:id
 router.get('/:id', optionalAuth, async (req, res) => {
   try {
     const { rows } = await query(`${SELECT_WITH_META} WHERE r.id = $2`, [req.user?.id || null, req.params.id]);
@@ -108,7 +104,6 @@ router.get('/:id', optionalAuth, async (req, res) => {
   }
 });
 
-// POST /api/reviews/:id/helpful  (auth) — toggle the current user's vote.
 router.post('/:id/helpful', requireAuth, async (req, res) => {
   try {
     const reviewId = req.params.id;
@@ -133,7 +128,6 @@ router.post('/:id/helpful', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/reviews  (auth required)
 router.post('/', requireAuth, async (req, res) => {
   try {
     const b = req.body || {};
@@ -163,8 +157,7 @@ router.post('/', requireAuth, async (req, res) => {
         !!b.verified,
       ]
     );
-    // XP is keyed to the review id, so it's granted once and survives a later
-    // delete — you don't lose points for tidying up your profile.
+    // XP is keyed to the review id: granted once and kept if the review is deleted.
     await award(req.user.id, 'review', rows[0].id, XP_RULES.review);
     await logActivity(req.user.id, 'reviewed', {
       gameId: rows[0].game_id,
@@ -180,7 +173,6 @@ router.post('/', requireAuth, async (req, res) => {
   }
 });
 
-// PATCH /api/reviews/:id  (auth required, must own)
 router.patch('/:id', requireAuth, async (req, res) => {
   try {
     const existing = await query('SELECT * FROM reviews WHERE id = $1', [req.params.id]);
@@ -192,7 +184,6 @@ router.patch('/:id', requireAuth, async (req, res) => {
     }
 
     const b = req.body || {};
-    // Map client field names to columns; only update provided fields.
     const fieldMap = {
       username: 'username',
       userAvatar: 'user_avatar',
@@ -239,7 +230,6 @@ router.patch('/:id', requireAuth, async (req, res) => {
   }
 });
 
-// DELETE /api/reviews/:id  (auth required, must own)
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
     const existing = await query('SELECT user_id FROM reviews WHERE id = $1', [req.params.id]);

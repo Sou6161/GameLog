@@ -1,9 +1,7 @@
--- GameLog database schema
--- Run against the database referenced by DATABASE_URL.
+-- GameLog database schema (run against DATABASE_URL).
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- Users -----------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS users (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email         TEXT NOT NULL UNIQUE,
@@ -17,12 +15,11 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Privacy columns for existing databases (idempotent).
+-- Idempotent column additions for existing databases.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_private BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS show_reviews    BOOLEAN NOT NULL DEFAULT true;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS show_activity   BOOLEAN NOT NULL DEFAULT true;
 
--- Steam account link (OpenID 2.0 gives us a SteamID64).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS steam_id             TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS steam_persona        TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS steam_avatar         TEXT;
@@ -30,11 +27,10 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS steam_connected_at   TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS steam_last_synced_at TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS users_steam_id_idx ON users (steam_id) WHERE steam_id IS NOT NULL;
 
--- Security question — the email-free way to verify a forgot-password request.
+-- Security question for email-free password reset.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS security_question    TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS security_answer_hash TEXT;
 
--- Follows (social graph) --------------------------------------------------
 CREATE TABLE IF NOT EXISTS follows (
   follower_id  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   following_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -44,7 +40,6 @@ CREATE TABLE IF NOT EXISTS follows (
 );
 CREATE INDEX IF NOT EXISTS follows_following_idx ON follows (following_id);
 
--- Reviews ---------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS reviews (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -67,14 +62,12 @@ CREATE TABLE IF NOT EXISTS reviews (
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- status column for existing databases (idempotent).
 ALTER TABLE reviews ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'completed';
 
 CREATE INDEX IF NOT EXISTS reviews_game_id_idx ON reviews (game_id);
 CREATE INDEX IF NOT EXISTS reviews_user_id_idx ON reviews (user_id);
 CREATE INDEX IF NOT EXISTS reviews_public_date_idx ON reviews (is_public, date DESC);
 
--- "Helpful" votes on reviews (one per user per review) --------------------
 CREATE TABLE IF NOT EXISTS review_votes (
   review_id  UUID NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
   user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -84,9 +77,6 @@ CREATE TABLE IF NOT EXISTS review_votes (
 
 CREATE INDEX IF NOT EXISTS review_votes_review_idx ON review_votes (review_id);
 
--- Library ---------------------------------------------------------------
--- A user's owned/tracked games. Previously client-only state; now persisted so
--- Steam imports survive restarts. One row per (user, IGDB game).
 CREATE TABLE IF NOT EXISTS library_games (
   id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id                UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -107,9 +97,7 @@ CREATE TABLE IF NOT EXISTS library_games (
 
 CREATE INDEX IF NOT EXISTS library_user_idx ON library_games (user_id, added_at DESC);
 
--- Activity ----------------------------------------------------------------
--- A per-user timeline of meaningful actions. Powers the profile Activity feed
--- and the real day-streak (computed from the distinct days a user was active).
+-- Per-user timeline; powers the profile Activity feed and day-streak.
 CREATE TABLE IF NOT EXISTS activity_events (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -123,9 +111,6 @@ CREATE TABLE IF NOT EXISTS activity_events (
 
 CREATE INDEX IF NOT EXISTS activity_user_idx ON activity_events (user_id, created_at DESC);
 
--- Lists -------------------------------------------------------------------
--- Custom game lists. Previously these lived only in component state and were
--- lost on every reload, which also made the profile's "lists" count meaningless.
 CREATE TABLE IF NOT EXISTS game_lists (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -150,12 +135,7 @@ CREATE TABLE IF NOT EXISTS game_list_items (
 
 CREATE INDEX IF NOT EXISTS game_list_items_list_idx ON game_list_items (list_id, position);
 
--- XP ---------------------------------------------------------------------
--- XP is EARNED, not derived. Each row is one award, keyed by (kind, ref) so it
--- can't be granted twice for the same thing. Deleting the underlying review or
--- library game does not revoke the XP — you did the work, you keep the points.
--- `amount` only ever moves up (see lib/xp.js), which is what lets playtime XP
--- grow across re-syncs without ever dropping.
+-- One award per (kind, ref); never revoked on delete, and `amount` only moves up (see lib/xp.js).
 CREATE TABLE IF NOT EXISTS xp_events (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -168,11 +148,7 @@ CREATE TABLE IF NOT EXISTS xp_events (
 
 CREATE INDEX IF NOT EXISTS xp_events_user_idx ON xp_events (user_id);
 
--- Achievements ------------------------------------------------------------
--- Which achievements a user has unlocked, and when. Unlock STATE is stored;
--- the thresholds live in code (lib/achievements.js) and are evaluated against
--- real data (reviews, library, lists, streak). Once unlocked, an achievement
--- stays unlocked even if the underlying content is later deleted.
+-- Unlocks are permanent; thresholds live in lib/achievements.js.
 CREATE TABLE IF NOT EXISTS achievements_unlocked (
   user_id        UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   achievement_id TEXT NOT NULL,
@@ -180,8 +156,7 @@ CREATE TABLE IF NOT EXISTS achievements_unlocked (
   PRIMARY KEY (user_id, achievement_id)
 );
 
--- Steam games we couldn't confidently match to an IGDB entry, kept so the user
--- can review them later instead of silently dropping them.
+-- Steam games with no confident IGDB match, kept for the user to review.
 CREATE TABLE IF NOT EXISTS steam_unmatched_games (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,

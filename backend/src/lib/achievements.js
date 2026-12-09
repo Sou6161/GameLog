@@ -2,8 +2,7 @@ const { query } = require('../db/pool');
 const { getStreakInfo } = require('./activity');
 const { award, XP_RULES } = require('./xp');
 
-// Achievement thresholds. These mirror the client's display definitions
-// (title/icon/color live on the client) — here we only need the unlock rule.
+// Unlock thresholds only; display metadata (title/icon/color) lives on the client.
 const RULES = [
   { id: 'first_review', type: 'review_count', target: 1 },
   { id: 'review_master_5', type: 'review_count', target: 5 },
@@ -21,7 +20,6 @@ const RULES = [
   { id: 'perfectionist', type: 'rating_count', target: 10 },
 ];
 
-// Compute a user's real stats from their actual data (single round trip).
 async function computeStats(userId) {
   const { rows } = await query(
     `SELECT
@@ -36,7 +34,6 @@ async function computeStats(userId) {
 
   const { current, longest } = await getStreakInfo(userId);
 
-  // Favorite genres from the library (top by frequency).
   const genreRows = await query(
     `SELECT genre, COUNT(*)::int AS n
        FROM library_games
@@ -56,8 +53,7 @@ async function computeStats(userId) {
   };
 }
 
-// Evaluate rules against real stats, persist any newly-unlocked achievements
-// (idempotent), award their XP, and return the full unlocked set + what's new.
+// Persist newly unlocked achievements idempotently, award their XP, and return all unlocks plus the new ones.
 async function syncAchievements(userId) {
   const stats = await computeStats(userId);
   const metric = {
@@ -91,7 +87,7 @@ async function syncAchievements(userId) {
        VALUES ${values} ON CONFLICT DO NOTHING`,
       params
     );
-    // The server owns achievement XP too (keyed by achievement id, idempotent).
+    // Achievement XP is keyed by achievement id, so it is awarded once.
     for (const id of newlyUnlocked) {
       await award(userId, 'achievement', id, XP_RULES.achievement);
     }

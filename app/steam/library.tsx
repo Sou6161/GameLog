@@ -11,9 +11,7 @@ import { formatPlaytime } from '@/lib/format';
 
 type SortKey = 'playtime' | 'name';
 
-// Steam-imported games live in their own view, separate from the manual library.
-// They're still real IGDB games underneath, so tapping one opens the normal game
-// detail screen where the user can review it.
+// Steam imports, kept apart from the manual library; tapping one opens the normal game screen.
 export default function SteamLibraryScreen() {
   const libraryGames = useGameStore((s) => s.libraryGames);
   const libraryLoading = useGameStore((s) => s.libraryLoading);
@@ -47,7 +45,6 @@ export default function SteamLibraryScreen() {
     <LinearGradient colors={gradients.screen} className="flex-1" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
       <StatusBar style="light" />
       <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
-        {/* Header */}
         <View className="flex-row items-center px-5 pt-3 pb-3">
           <TouchableOpacity
             onPress={() => (router.canGoBack() ? router.back() : router.push('/steam' as any))}
@@ -64,7 +61,6 @@ export default function SteamLibraryScreen() {
           </View>
         </View>
 
-        {/* Search + sort */}
         <View className="px-5 pb-3">
           <View
             className="flex-row items-center rounded-2xl px-4 py-3"
@@ -140,8 +136,6 @@ export default function SteamLibraryScreen() {
               <TouchableOpacity
                 key={game.id}
                 activeOpacity={0.85}
-                // Steam games are matched to IGDB, so this opens the real game
-                // detail screen — where the user can review it like any other game.
                 onPress={() => router.push(`/game/${game.id}`)}
                 className="flex-row items-center rounded-2xl p-3 mb-3"
                 style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}

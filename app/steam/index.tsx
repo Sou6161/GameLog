@@ -86,9 +86,7 @@ export default function SteamScreen() {
         setUnmatched(await SteamService.getUnmatched());
       }
     } catch (error) {
-      // A 429 isn't a failure — it's our own cooldown. Steam playtime barely
-      // changes minute to minute, but if the user explicitly wants a re-sync,
-      // let them force it rather than dead-ending on an error.
+      // A 429 is our own sync cooldown, so offer a forced re-sync instead of an error.
       if (error instanceof ApiError && error.status === 429) {
         showConfirmation(
           'Already Up to Date',
@@ -136,7 +134,6 @@ export default function SteamScreen() {
     <LinearGradient colors={gradients.screen} className="flex-1" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
       <StatusBar style="light" />
       <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
-        {/* Header */}
         <View className="flex-row items-center px-5 pt-3 pb-4">
           <TouchableOpacity
             onPress={() => (router.canGoBack() ? router.back() : router.push('/(tabs)/profile'))}
@@ -154,7 +151,6 @@ export default function SteamScreen() {
           </View>
         ) : (
           <ScrollView className="flex-1 px-5" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-            {/* Hero */}
             <View className="rounded-3xl p-6 items-center mb-5" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
               <View className="w-20 h-20 rounded-3xl items-center justify-center mb-4" style={{ backgroundColor: colors.blue, ...glow(colors.blue, 0.45, 20) }}>
                 <GameController size={38} color={colors.void} weight="fill" />
@@ -178,9 +174,7 @@ export default function SteamScreen() {
                     {status?.persona || status?.steamId}
                   </Text>
                   {status?.lastSyncedAt && (
-                    // A plain full-width centered Text — no pill, no flex row. Any
-                    // shrink-wrapped container here gets measured narrow on Android
-                    // and clips/ellipsizes the end of the string.
+                    // Plain full-width Text: shrink-wrapped containers get clipped on Android.
                     <Text
                       className="text-xs mt-2 px-2"
                       style={{ color: colors.textMuted, alignSelf: 'stretch', textAlign: 'center' }}
@@ -207,7 +201,6 @@ export default function SteamScreen() {
               )}
             </View>
 
-            {/* Stats when connected */}
             {connected && (
               <View className="flex-row gap-3 mb-5">
                 <View className="flex-1 items-center py-4 rounded-2xl" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
@@ -231,7 +224,6 @@ export default function SteamScreen() {
               </View>
             )}
 
-            {/* Sync result */}
             {result && (
               <View className="rounded-2xl p-4 mb-5" style={{ backgroundColor: alpha(colors.green, 0.1), borderWidth: 1, borderColor: alpha(colors.green, 0.4) }}>
                 <View className="flex-row items-center mb-1.5">
@@ -255,10 +247,8 @@ export default function SteamScreen() {
               </View>
             )}
 
-            {/* Actions */}
             {connected ? (
               <>
-                {/* Steam games get their own view, separate from the manual library. */}
                 {(status?.importedCount ?? 0) > 0 && (
                   <TouchableOpacity
                     onPress={() => router.push('/steam/library' as any)}
@@ -317,7 +307,6 @@ export default function SteamScreen() {
               </TouchableOpacity>
             )}
 
-            {/* Privacy hint */}
             <View className="flex-row items-start mt-5 p-4 rounded-2xl" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
               <Lock size={16} color={colors.textMuted} weight="fill" />
               <Text className="text-xs leading-5 ml-2.5 flex-1" style={{ color: colors.textMuted }}>
@@ -329,7 +318,6 @@ export default function SteamScreen() {
         )}
       </SafeAreaView>
 
-      {/* Steam login WebView */}
       <Modal visible={!!authUrl} animationType="slide" onRequestClose={() => setAuthUrl(null)}>
         <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top', 'left', 'right', 'bottom']}>
           <View className="flex-row items-center justify-between px-4 py-3" style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>
@@ -357,7 +345,6 @@ export default function SteamScreen() {
         </SafeAreaView>
       </Modal>
 
-      {/* Unmatched games */}
       <Modal visible={showUnmatched} animationType="slide" transparent onRequestClose={() => setShowUnmatched(false)}>
         <View className="flex-1 justify-end bg-black/60">
           <View className="rounded-t-3xl max-h-[75%]" style={{ backgroundColor: colors.surface }}>

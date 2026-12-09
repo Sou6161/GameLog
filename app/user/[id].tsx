@@ -22,7 +22,6 @@ export default function PublicProfileScreen() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Follow state (optimistic), seeded from the fetched profile.
   const [following, setFollowing] = useState(false);
   const [followers, setFollowers] = useState(0);
   const [followBusy, setFollowBusy] = useState(false);
@@ -68,7 +67,6 @@ export default function PublicProfileScreen() {
     <LinearGradient colors={gradients.screen} className="flex-1" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
       <StatusBar style="light" />
       <SafeAreaView className="flex-1" edges={['top', 'left', 'right', 'bottom']}>
-        {/* Header bar */}
         <View className="flex-row items-center px-5 pt-2 pb-3">
           <TouchableOpacity
             onPress={goBack}
@@ -98,7 +96,6 @@ export default function PublicProfileScreen() {
           </View>
         ) : (
           <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
-            {/* Profile head */}
             <View className="items-center px-5 mb-6">
               {user.avatarUrl ? (
                 <Image source={{ uri: user.avatarUrl }} className="w-24 h-24 rounded-full" style={{ borderWidth: 3, borderColor: colors.teal, ...glow(colors.teal, 0.4, 14) }} />
@@ -112,7 +109,6 @@ export default function PublicProfileScreen() {
                 <Text className="text-sm mt-1" style={{ color: colors.textMuted }}>Joined {formatReviewDate(user.createdAt)}</Text>
               )}
 
-              {/* Stat pills */}
               <View className="flex-row gap-2.5 mt-4">
                 <Stat value={followers} label="Followers" />
                 <Stat value={user.following || 0} label="Following" />
@@ -120,7 +116,6 @@ export default function PublicProfileScreen() {
                 {avgRating && <Stat value={avgRating} label="Avg" gold />}
               </View>
 
-              {/* Follow button (not shown on your own profile) */}
               {!user.isSelf && (
                 <TouchableOpacity
                   onPress={toggleFollow}
@@ -147,7 +142,6 @@ export default function PublicProfileScreen() {
               )}
             </View>
 
-            {/* Their reviews */}
             <View className="px-4">
               <Text className="font-bold text-xl mb-3 px-1" style={{ color: colors.text }}>Reviews</Text>
               {reviewsQ.isLoading ? (

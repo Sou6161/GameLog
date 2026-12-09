@@ -51,13 +51,10 @@ export default function LogScreen() {
   const fetchUserReviews = useReviewStore((s) => s.fetchUserReviews);
   const reduxReviews = useReviewStore((s) => s.reviews);
   
-  // Achievement tracking
   const { trackReview } = useAchievements();
   
-  // Confirmation modal
   const { confirmationState, showConfirmation, hideConfirmation } = useConfirmation();
   
-  // Search and Game Selection State
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [searchResults, setSearchResults] = useState<IGDBGame[]>([]);
@@ -67,7 +64,6 @@ export default function LogScreen() {
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   
-  // Review Form State
   const [gameStatus, setGameStatus] = useState('completed');
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
@@ -79,14 +75,11 @@ export default function LogScreen() {
   const [hasExistingReview, setHasExistingReview] = useState(false);
   const [existingReview, setExistingReview] = useState<GameReview | null>(null);
   
-  // "My Reviews" reads the live store directly so it's always current.
   const myReviews = reduxReviews as any as GameReview[];
   const [isEditMode, setIsEditMode] = useState(false);
-  // Tracks which navigation "nonce" we've already acted on, so opening the tab
-  // directly (or switching back to it) never re-opens a stale review form.
+  // Last navigation nonce handled, so revisiting the tab never reopens a stale review form.
   const consumedNonceRef = useRef<string | null>(null);
 
-  // Reset back to the search / My Reviews screen.
   const resetReviewFlow = useCallback(() => {
     setShowReviewForm(false);
     setSelectedGame(null);
@@ -106,7 +99,6 @@ export default function LogScreen() {
     setIsEditMode(false);
   }, []);
 
-  // Fetch a game by id and open the review form for it.
   const openReviewForGame = useCallback(async (id: number) => {
     try {
       const game = await igdbService.getGameDetails(id);
@@ -119,9 +111,7 @@ export default function LogScreen() {
     }
   }, []);
 
-  // Decide what to show whenever the tab gains focus:
-  //  - fresh navigation from a game detail (unique `ts` nonce) -> open review form
-  //  - opened directly / switched back -> show the search + My Reviews screen
+  // On focus: a fresh `ts` nonce from game detail opens the review form; otherwise show search + My Reviews.
   useFocusEffect(
     useCallback(() => {
       const nonce = (params.ts as string) || '';
@@ -144,14 +134,12 @@ export default function LogScreen() {
         openReviewForGame(gameId);
       } else {
         resetReviewFlow();
-        // Refresh the current user's reviews so "My Reviews" is always populated,
-        // even if another screen overwrote the shared reviews list.
+        // Refetch my reviews, since another screen may have replaced the shared reviews list.
         if (user?.id) fetchUserReviews(user.id);
       }
     }, [params.ts, user?.id])
   );
 
-  // Check if user has already reviewed the selected game
   useEffect(() => {
     const checkExistingReview = async () => {
       if (!selectedGame || !user?.id) {
@@ -167,7 +155,6 @@ export default function LogScreen() {
           if (userReview) {
             setHasExistingReview(true);
             setExistingReview(userReview);
-            // Pre-fill the form with existing review data
             setGameStatus(userReview.status);
             setRating(userReview.rating);
             setReviewText(userReview.reviewText);
@@ -191,7 +178,6 @@ export default function LogScreen() {
     checkExistingReview();
   }, [selectedGame, user?.id]);
 
-  // Current date for review
   const currentDate = new Date().toLocaleDateString('en-US', {
     weekday: 'long',
     year: 'numeric',
@@ -199,7 +185,6 @@ export default function LogScreen() {
     day: 'numeric'
   });
 
-  // Game status options
   const gameStatusOptions = [
     { id: 'completed', label: 'Completed', icon: '✅' },
     { id: 'playing', label: 'Currently Playing', icon: '🎮' },
@@ -207,7 +192,6 @@ export default function LogScreen() {
     { id: 'plan', label: 'Plan to Play', icon: '📅' }
   ];
 
-  // Available tags for reviews
   const availableTags = [
     'Masterpiece', 'Great Story', 'Amazing Graphics', 'Excellent Gameplay',
     'Challenging', 'Relaxing', 'Multiplayer Fun', 'Single Player',
@@ -215,7 +199,6 @@ export default function LogScreen() {
     'Nostalgic', 'Atmospheric', 'Fast Paced', 'Slow Burn'
   ];
 
-  // Debounce search query
   useEffect(() => {
     if (searchTimeoutRef.current) {
       clearTimeout(searchTimeoutRef.current);
@@ -232,7 +215,6 @@ export default function LogScreen() {
     };
   }, [searchQuery]);
 
-  // Handle search API calls
   const handleSearch = async (query: string) => {
     if (!query.trim()) {
       setIsSearching(false);
@@ -241,7 +223,6 @@ export default function LogScreen() {
 
     setIsSearching(true);
     
-    // Cancel previous request
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
@@ -266,12 +247,10 @@ export default function LogScreen() {
     }
   };
 
-  // Handle search change with debouncing
   const handleSearchChange = (text: string) => {
     setSearchQuery(text);
   };
 
-  // Perform search when debounced query changes
   useEffect(() => {
     if (debouncedQuery.length > 0) {
       handleSearch(debouncedQuery);
@@ -281,7 +260,6 @@ export default function LogScreen() {
     }
   }, [debouncedQuery]);
 
-  // Game selection for review
   const handleGameSelect = (game: IGDBGame) => {
     setSelectedGame(game);
     setShowReviewForm(true);
@@ -289,12 +267,10 @@ export default function LogScreen() {
     setSearchResults([]);
   };
 
-  // Rating helper
   const handleRatingPress = (selectedRating: number) => {
     setRating(selectedRating);
   };
 
-  // Tag toggle
   const handleTagToggle = (tag: string) => {
     setTags(prev => 
       prev.includes(tag) 
@@ -303,7 +279,6 @@ export default function LogScreen() {
     );
   };
 
-  // Submit review
   const handleSubmitReview = async () => {
     if (!selectedGame || !user) {
       showConfirmation(
@@ -357,24 +332,17 @@ export default function LogScreen() {
       };
       
       if (hasExistingReview && existingReview) {
-        // Update existing review
         await updateReview(existingReview.id, reviewData);
       } else {
-        // Create new review
         await createReview(reviewData);
 
-        // Track achievement for writing a review with genres
         const genres = selectedGame.genres?.map(g => g.name) || [];
         await trackReview(rating, genres);
 
-        // Mark as reviewed globally so game detail shows Edit Review
         markReviewed(String(selectedGame.id));
       }
 
-      // Leave the form and land on the "My Reviews" list right away, then refresh
-      // it. We reset BEFORE showing the success modal because the modal is only
-      // rendered on the main view (not inside the review-form branch), so it must
-      // appear over My Reviews — otherwise the change would happen invisibly.
+      // Reset before the success modal: it only renders on the main view, not inside the review form.
       const wasEditing = hasExistingReview && existingReview;
       resetReviewFlow();
       if (user.id) fetchUserReviews(user.id);
@@ -399,7 +367,6 @@ export default function LogScreen() {
     }
   };
 
-  // Rating description
   const getRatingDescription = (rating: number) => {
     if (rating === 0) return 'Rate this game';
     if (rating <= 2) return 'Poor';
@@ -409,7 +376,6 @@ export default function LogScreen() {
     return 'Masterpiece';
   };
 
-  // Helper functions for review display
   const getStatusIcon = (status: string) => {
     const statusMap: { [key: string]: string } = {
       'completed': '✅',
@@ -440,14 +406,12 @@ export default function LogScreen() {
     return colorMap[status] || '#34D399';
   };
 
-  // Review form view
   if (showReviewForm && selectedGame) {
     return (
       <LinearGradient colors={gradients.screen} className="flex-1" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
         <StatusBar style="light" />
         <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
           <ScrollView className="flex-1 px-5 py-5" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-            {/* Header */}
             <View className="flex-row items-center mb-6">
               <TouchableOpacity
                 onPress={() => setShowReviewForm(false)}
@@ -459,7 +423,6 @@ export default function LogScreen() {
               <Text className="text-2xl font-bold" style={{ color: colors.text }}>{isEditMode ? 'Edit Review' : 'Write Review'}</Text>
             </View>
 
-            {/* Game Info */}
             <View className="rounded-[20px] p-4 mb-6" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
               <View className="flex-row items-center">
                 {selectedGame.cover?.url ? (
@@ -482,7 +445,6 @@ export default function LogScreen() {
               </View>
             </View>
 
-            {/* Existing Review Warning */}
             {hasExistingReview && (
               <View className="rounded-[18px] p-4 mb-6" style={{ backgroundColor: alpha(colors.gold, 0.12), borderWidth: 1, borderColor: alpha(colors.gold, 0.35) }}>
                 <View className="flex-row items-center mb-1.5">
@@ -493,7 +455,6 @@ export default function LogScreen() {
               </View>
             )}
 
-            {/* Game Status */}
             <View className="mb-6">
               <Text className="text-lg font-bold mb-3" style={{ color: colors.text }}>Game Status</Text>
               <View className="flex-row flex-wrap gap-2.5">
@@ -518,7 +479,6 @@ export default function LogScreen() {
               </View>
             </View>
 
-            {/* Rating */}
             <View className="mb-6">
               <Text className="text-lg font-bold mb-3" style={{ color: colors.text }}>Rating</Text>
               <View className="rounded-[18px] p-4" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
@@ -535,7 +495,6 @@ export default function LogScreen() {
               </View>
             </View>
 
-            {/* Play Details */}
             <View className="mb-6">
               <Text className="text-lg font-bold mb-3" style={{ color: colors.text }}>Play Details</Text>
               <View className="gap-3">
@@ -559,7 +518,6 @@ export default function LogScreen() {
               </View>
             </View>
 
-            {/* Review Text */}
             <View className="mb-6">
               <Text className="text-lg font-bold mb-3" style={{ color: colors.text }}>Your Review</Text>
               <View className="rounded-[18px] p-4" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
@@ -578,7 +536,6 @@ export default function LogScreen() {
               </View>
             </View>
 
-            {/* Tags */}
             <View className="mb-6">
               <Text className="text-lg font-bold mb-3" style={{ color: colors.text }}>Tags</Text>
               <View className="flex-row flex-wrap gap-2">
@@ -600,7 +557,6 @@ export default function LogScreen() {
               </View>
             </View>
 
-            {/* Privacy Toggle */}
             <View className="mb-6">
               <View className="flex-row items-center justify-between rounded-[18px] p-4" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
                 <View>
@@ -613,7 +569,6 @@ export default function LogScreen() {
               </View>
             </View>
 
-            {/* Submit Button */}
             <TouchableOpacity onPress={handleSubmitReview} activeOpacity={0.9} className="rounded-[18px] overflow-hidden mb-4 p-4" style={{ backgroundColor: colors.teal, ...glow(colors.teal, 0.4, 16) }}>
               <Text className="text-center font-bold text-lg" style={{ color: colors.void }}>{hasExistingReview ? 'Update Review' : 'Post Review'}</Text>
             </TouchableOpacity>
@@ -623,13 +578,11 @@ export default function LogScreen() {
     );
   }
 
-  // Main search and reviews view
   return (
     <LinearGradient colors={gradients.screen} className="flex-1" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
       <StatusBar style="light" />
       <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
         <ScrollView className="flex-1 px-5 py-5" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 110 }}>
-          {/* Header */}
           <View className="flex-row items-center gap-3 mb-6">
             <View style={{ width: 42, height: 42, borderRadius: 14, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.coral, ...glow(colors.coral, 0.5, 12) }}>
               <Star size={22} color={colors.void} weight="fill" />
@@ -640,7 +593,6 @@ export default function LogScreen() {
             </View>
           </View>
 
-          {/* Search Bar */}
           <View className="mb-6">
             <View
               className="flex-row items-center rounded-2xl px-4 py-3.5"
@@ -661,7 +613,6 @@ export default function LogScreen() {
               )}
             </View>
 
-            {/* Search Results */}
             {searchResults.length > 0 && (
               <View className="mt-2 rounded-2xl max-h-72 overflow-hidden" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
                 <ScrollView keyboardShouldPersistTaps="handled">
@@ -695,7 +646,6 @@ export default function LogScreen() {
             )}
           </View>
 
-          {/* My Reviews Section */}
           <View className="mb-6">
             <View className="flex-row items-center justify-between mb-4">
               <Text className="text-xl font-bold" style={{ color: colors.text }}>My Reviews</Text>
@@ -761,7 +711,6 @@ export default function LogScreen() {
         </ScrollView>
       </SafeAreaView>
 
-      {/* Confirmation Modal */}
       <ConfirmationModal
         visible={confirmationState.visible}
         onClose={hideConfirmation}

@@ -15,19 +15,16 @@ const { logActivity } = require('../lib/activity');
 const router = express.Router();
 const SECRET = process.env.JWT_SECRET || 'dev-insecure-secret-change-me';
 
-// Don't let a user hammer Steam/IGDB. The client can still override this with
-// `force` when the user explicitly asks to re-sync anyway.
+// Sync cooldown to protect Steam/IGDB; the client can bypass it with `force`.
 const SYNC_COOLDOWN_MS = 10 * 60 * 1000;
 
-// The URL Steam must redirect the WebView back to. Prefer an explicit public
-// URL; otherwise derive it from the incoming request (works on a LAN in dev).
+// Steam's redirect target: PUBLIC_BASE_URL, else derived from the request.
 function baseUrl(req) {
   const configured = process.env.PUBLIC_BASE_URL;
   if (configured) return configured.replace(/\/$/, '');
   return `${req.protocol}://${req.get('host')}`;
 }
 
-// Minimal styled page shown inside the WebView; the app closes it on sight.
 function resultPage(ok, message) {
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Steam</title></head>
@@ -37,9 +34,7 @@ function resultPage(ok, message) {
 <p style="color:#AEB9C4;margin:0">${message}</p></div></body></html>`;
 }
 
-// GET /api/steam/auth/start (auth) — returns the Steam login URL for the WebView.
-// The user is identified on the way back by a short-lived signed `state` token,
-// because Steam's redirect can't carry our Authorization header.
+// The user is identified on return by a signed `state` token, since Steam's redirect can't carry auth headers.
 router.get('/auth/start', requireAuth, (req, res) => {
   try {
     const state = jwt.sign({ sub: req.user.id }, SECRET, { expiresIn: '10m' });
@@ -56,7 +51,6 @@ router.get('/auth/start', requireAuth, (req, res) => {
   }
 });
 
-// GET /api/steam/auth/callback — Steam redirects the WebView here.
 router.get('/auth/callback', async (req, res) => {
   try {
     let userId;
@@ -93,7 +87,6 @@ router.get('/auth/callback', async (req, res) => {
   }
 });
 
-// GET /api/steam/status (auth)
 router.get('/status', requireAuth, async (req, res) => {
   try {
     const { rows } = await query(
@@ -124,7 +117,6 @@ router.get('/status', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/steam/sync (auth) — import the owned library.
 router.post('/sync', requireAuth, async (req, res) => {
   try {
     const { rows } = await query(
@@ -136,7 +128,6 @@ router.post('/sync', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Steam account not connected' });
     }
 
-    // Rate limit: one sync per hour unless explicitly forced.
     const last = rows[0].steam_last_synced_at;
     if (last && !req.body?.force) {
       const elapsed = Date.now() - new Date(last).getTime();
@@ -172,12 +163,9 @@ router.post('/sync', requireAuth, async (req, res) => {
     let imported = 0;
     let updated = 0;
 
-    // Bulk-upsert in chunks. A row-at-a-time loop over a 300+ game library costs
-    // hundreds of round trips and dominates the sync time.
+    // Bulk-upsert in chunks; row-at-a-time is far too slow for large libraries.
     const ROWS_PER_INSERT = 200;
-    // IGDB can map two Steam appids onto one game (e.g. a demo + the game), and
-    // a single statement can't hit the same conflict target twice — so keep the
-    // first occurrence of each game_id.
+    // Dedupe by game_id: two appids can map to one IGDB game, and ON CONFLICT can't hit a key twice.
     const seen = new Set();
     const libraryRows = [];
     for (const { steam, igdb: game } of matched) {
@@ -191,8 +179,7 @@ router.post('/sync', requireAuth, async (req, res) => {
         game.name,
         game.coverUrl,
         game.genre,
-        // Seed status from playtime; the ON CONFLICT branch never overwrites it,
-        // so a status the user set by hand survives re-syncs.
+        // Status is seeded from playtime on insert only, so manual statuses survive re-syncs.
         minutes > 0 ? 'playing' : 'backlog',
         String(steam.appid),
         minutes,
@@ -230,7 +217,6 @@ router.post('/sync', requireAuth, async (req, res) => {
       }
     }
 
-    // Refresh the unmatched list for this user (also bulk, same reasoning).
     await query('DELETE FROM steam_unmatched_games WHERE user_id = $1', [req.user.id]);
     const unmatchedRows = [];
     const seenApps = new Set();
@@ -260,12 +246,7 @@ router.post('/sync', requireAuth, async (req, res) => {
 
     await query('UPDATE users SET steam_last_synced_at = now() WHERE id = $1', [req.user.id]);
 
-    // XP for the imported library. Two awards per game:
-    //  - game_added, keyed by IGDB id — shared with manual adds, so importing a
-    //    game you'd already added by hand doesn't pay twice.
-    //  - playtime, keyed by Steam appid — recognises hours you actually played.
-    //    Because awards only ever move UP, re-syncing tops this up as you play
-    //    more and never claws XP back.
+    // XP per game: game_added (by IGDB id, shared with manual adds) and playtime (by appid, only ever tops up).
     const xpBefore = await getXp(req.user.id);
     const xpAwards = [];
     for (const { steam, igdb: game } of matched) {
@@ -291,7 +272,6 @@ router.post('/sync', requireAuth, async (req, res) => {
       imported,
       updated,
       unmatched: unmatched.length,
-      // Demos, servers, soundtracks and other non-games we deliberately ignored.
       skipped: skipped.length,
       xpGained: xpAfter.xp - xpBefore.xp,
       level: xpAfter.level,
@@ -303,7 +283,6 @@ router.post('/sync', requireAuth, async (req, res) => {
   }
 });
 
-// GET /api/steam/unmatched (auth)
 router.get('/unmatched', requireAuth, async (req, res) => {
   try {
     const { rows } = await query(
@@ -323,7 +302,7 @@ router.get('/unmatched', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/steam/disconnect (auth) — unlink, and drop imported games.
+// Unlink Steam and remove imported games.
 router.post('/disconnect', requireAuth, async (req, res) => {
   try {
     await query(`DELETE FROM library_games WHERE user_id = $1 AND source = 'steam'`, [req.user.id]);

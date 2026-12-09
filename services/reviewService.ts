@@ -36,7 +36,6 @@ export interface PublicUser {
 }
 
 export class ReviewService {
-  // Create a new review
   static async createReview(reviewData: Omit<Review, '$id'>): Promise<Review> {
     try {
       const res = await apiRequest<{ review: Review }>('/api/reviews', {
@@ -67,7 +66,6 @@ export class ReviewService {
     }
   }
 
-  // Get all public reviews for a specific game (community reviews)
   static async getGameReviews(gameId: string, sort: 'date' | 'rating' | 'helpful' = 'date'): Promise<Review[]> {
     try {
       const res = await apiRequest<{ reviews: Review[] }>(
@@ -81,7 +79,6 @@ export class ReviewService {
     }
   }
 
-  // Toggle a "helpful" vote on a review; returns the new count + my state.
   static async voteHelpful(reviewId: string): Promise<{ helpful: number; helpfulByMe: boolean }> {
     return apiRequest<{ helpful: number; helpfulByMe: boolean }>(
       `/api/reviews/${encodeURIComponent(reviewId)}/helpful`,
@@ -89,7 +86,6 @@ export class ReviewService {
     );
   }
 
-  // Public profile basics for a reviewer.
   static async getPublicUser(userId: string): Promise<PublicUser | null> {
     try {
       const res = await apiRequest<{ user: PublicUser }>(`/api/users/${encodeURIComponent(userId)}`);
@@ -100,7 +96,6 @@ export class ReviewService {
     }
   }
 
-  // A user's PUBLIC reviews (for their public profile).
   static async getUserPublicReviews(userId: string): Promise<Review[]> {
     try {
       const res = await apiRequest<{ reviews: Review[] }>(
@@ -114,7 +109,6 @@ export class ReviewService {
     }
   }
 
-  // Get all reviews by a specific user
   static async getUserReviews(userId: string): Promise<Review[]> {
     try {
       const res = await apiRequest<{ reviews: Review[] }>(
@@ -128,7 +122,6 @@ export class ReviewService {
     }
   }
 
-  // Get a specific review by ID
   static async getReviewById(reviewId: string): Promise<Review | null> {
     try {
       const res = await apiRequest<{ review: Review }>(
@@ -141,7 +134,6 @@ export class ReviewService {
     }
   }
 
-  // Update a review
   static async updateReview(reviewId: string, updateData: Partial<Review>): Promise<Review> {
     try {
       const res = await apiRequest<{ review: Review }>(
@@ -155,7 +147,6 @@ export class ReviewService {
     }
   }
 
-  // Delete a review
   static async deleteReview(reviewId: string): Promise<void> {
     try {
       await apiRequest(`/api/reviews/${encodeURIComponent(reviewId)}`, {
@@ -168,7 +159,6 @@ export class ReviewService {
     }
   }
 
-  // Get all public reviews (for trending/community)
   static async getAllPublicReviews(limit: number = 20): Promise<Review[]> {
     try {
       const res = await apiRequest<{ reviews: Review[] }>(
@@ -181,7 +171,6 @@ export class ReviewService {
     }
   }
 
-  // Check if user has reviewed a specific game
   static async hasUserReviewedGame(userId: string, gameId: string): Promise<boolean> {
     try {
       const res = await apiRequest<{ reviews: Review[] }>(
@@ -194,7 +183,6 @@ export class ReviewService {
     }
   }
 
-  // Get user's review for a specific game
   static async getUserReviewForGame(userId: string, gameId: string): Promise<Review | null> {
     try {
       const res = await apiRequest<{ reviews: Review[] }>(
@@ -207,7 +195,6 @@ export class ReviewService {
     }
   }
 
-  // Test function to check if the backend is reachable
   static async testConnection(): Promise<boolean> {
     try {
       await apiRequest('/api/reviews?limit=1');

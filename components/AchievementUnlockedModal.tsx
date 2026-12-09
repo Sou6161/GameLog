@@ -15,7 +15,6 @@ export default function AchievementUnlockedModal() {
   const visible = !!current;
   const accent = current?.color || colors.gold;
 
-  // Entrance animation for the badge.
   const scale = useRef(new Animated.Value(0)).current;
   const spin = useRef(new Animated.Value(0)).current;
 
@@ -43,9 +42,7 @@ export default function AchievementUnlockedModal() {
           className="rounded-3xl mx-6 overflow-hidden items-center"
           style={{ width: width - 56, backgroundColor: colors.surface, borderWidth: 1, borderColor: alpha(accent, 0.5) }}
         >
-          {/* Accent glow band */}
           <View className="w-full items-center pt-8 pb-4" style={{ backgroundColor: alpha(accent, 0.1) }}>
-            {/* Small sparkles */}
             <View className="flex-row items-center mb-4 gap-1.5">
               <Sparkle size={14} color={accent} weight="fill" />
               <Text className="font-bold text-xs tracking-[3px]" style={{ color: accent }}>
@@ -54,7 +51,6 @@ export default function AchievementUnlockedModal() {
               <Sparkle size={14} color={accent} weight="fill" />
             </View>
 
-            {/* Badge */}
             <Animated.View style={{ transform: [{ scale }, { rotate }] }}>
               <View
                 className="w-28 h-28 rounded-full items-center justify-center"
@@ -65,7 +61,6 @@ export default function AchievementUnlockedModal() {
             </Animated.View>
           </View>
 
-          {/* Content */}
           <View className="px-6 pt-5 pb-6 items-center w-full">
             <Text className="font-bold text-2xl text-center" style={{ color: colors.text }}>
               {current?.title}
@@ -74,7 +69,6 @@ export default function AchievementUnlockedModal() {
               {current?.description}
             </Text>
 
-            {/* Rarity / points flair */}
             <View className="flex-row items-center mt-4 px-4 py-2 rounded-full" style={{ backgroundColor: alpha(accent, 0.14) }}>
               <Star size={15} color={accent} weight="fill" />
               <Text className="font-bold text-sm ml-2 capitalize" style={{ color: accent }}>
@@ -88,7 +82,6 @@ export default function AchievementUnlockedModal() {
               </Text>
             )}
 
-            {/* Action */}
             <TouchableOpacity
               onPress={dismissCurrent}
               activeOpacity={0.9}

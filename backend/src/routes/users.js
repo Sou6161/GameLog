@@ -4,8 +4,7 @@ const { requireAuth, optionalAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
-// DELETE /api/users/me — permanently delete the current user. Their reviews and
-// review_votes are removed automatically via ON DELETE CASCADE.
+// Reviews and votes are removed via ON DELETE CASCADE.
 router.delete('/me', requireAuth, async (req, res) => {
   try {
     await query('DELETE FROM users WHERE id = $1', [req.user.id]);
@@ -16,7 +15,6 @@ router.delete('/me', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/users/:id/follow — toggle following the given user.
 router.post('/:id/follow', requireAuth, async (req, res) => {
   try {
     const target = req.params.id;
@@ -49,8 +47,7 @@ router.post('/:id/follow', requireAuth, async (req, res) => {
   }
 });
 
-// GET /api/users/:id — public profile basics, with follow counts and whether the
-// requester follows this user. Honors the "private profile" setting.
+// Honors the private-profile setting.
 router.get('/:id', optionalAuth, async (req, res) => {
   try {
     const { rows } = await query(

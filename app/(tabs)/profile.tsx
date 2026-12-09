@@ -44,7 +44,6 @@ import { formatReviewDate } from '@/lib/format';
 import { useConfirmation } from '@/hooks/useConfirmation';
 import ConfirmationModal from '@/components/ConfirmationModal';
 
-// Types for user data
 interface Achievement {
   id: string;
   title: string;
@@ -67,8 +66,6 @@ interface UserStats {
   favoriteGenres: string[];
 }
 
-
-// Default avatar for new users
 const defaultAvatar = 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=120&h=120&crop=face';
 
 const avatarOptions = [
@@ -88,13 +85,10 @@ export default function ProfileScreen() {
   const [selectedAvatar, setSelectedAvatar] = useState(defaultAvatar);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   
-  // Confirmation modal
   const { confirmationState, showConfirmation, hideConfirmation } = useConfirmation();
   
-  // Safe user data extraction
   const userName = user?.username || 'Guest User';
   
-  // Get real achievement data
   const {
     achievements: achievementsList,
     userStats: achievementStats,
@@ -104,7 +98,6 @@ export default function ProfileScreen() {
     getFavoriteGenres,
   } = useAchievements();
   
-  // Real user stats - populated from achievement system
   const [userStats, setUserStats] = useState<UserStats>({
     bio: '',
     joinDate: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
@@ -118,10 +111,8 @@ export default function ProfileScreen() {
     favoriteGenres: [],
   });
   
-  // Server-owned XP / level / rank.
   const [xpState, setXpState] = useState<XpState | null>(null);
 
-  // --- Real, server-backed stats (no local counters, no placeholders) ---
   const libraryGames = useGameStore((s) => s.libraryGames);
   const myReviews = useReviewStore((s) => s.reviews);
   const fetchUserReviews = useReviewStore((s) => s.fetchUserReviews);
@@ -131,37 +122,30 @@ export default function ProfileScreen() {
   const listsCount = useListStore((s) => s.lists.length);
   const fetchLists = useListStore((s) => s.fetchLists);
 
-  // Total playtime is real Steam hours, not a hardcoded "0h".
   const totalPlaytime = React.useMemo(() => {
     const minutes = libraryGames.reduce((sum, g) => sum + (g.steamPlaytimeMinutes || 0), 0);
     if (minutes <= 0) return '0h';
     return `${Math.round(minutes / 60).toLocaleString()}h`;
   }, [libraryGames]);
 
-  // Real join date from the account, not "today".
   const joinDate = user?.createdAt
     ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
     : '—';
 
-  // Real activity feed + streak, both from the server.
   const [recentActivity, setRecentActivity] = useState<ActivityEvent[]>([]);
   const [streak, setStreak] = useState(0);
   
-  // Real achievements data - loaded from achievement service
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   
-  // Bio editing state
   const [showBioModal, setShowBioModal] = useState(false);
   const [bioText, setBioText] = useState('');
   const [isEditingBio, setIsEditingBio] = useState(false);
   
-  // Load achievement data on mount and when achievements change
   useEffect(() => {
     loadAchievementData();
   }, [achievementsList, achievementStats]);
 
-  // Refresh XP whenever the profile comes into focus, so a Steam sync or a new
-  // review is reflected as soon as the user lands back here.
+  // Refresh XP on focus so Steam syncs and new reviews show up right away.
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
@@ -174,8 +158,7 @@ export default function ProfileScreen() {
       ActivityService.getStreak().then((s) => {
         if (!cancelled) setStreak(s);
       });
-      // Pull the real review count for this user (another screen may have left
-      // the shared review store holding a *game's* reviews instead of mine).
+      // Refetch my review count; the shared review store may be holding a game's reviews instead.
       if (user?.id) {
         fetchUserReviews(user.id);
         fetchLists();
@@ -204,12 +187,10 @@ export default function ProfileScreen() {
     }
   }, [user?.id]);
 
-  // Load bio independently to avoid conflicts
   useEffect(() => {
     loadBioFromStorage();
   }, []);
   
-  // Load bio from AsyncStorage
   const loadBioFromStorage = async () => {
     try {
       const savedBio = await AsyncStorage.getItem('user_bio');
@@ -223,7 +204,6 @@ export default function ProfileScreen() {
     }
   };
   
-  // Save bio to AsyncStorage
   const saveBioToStorage = async (bio: string) => {
     try {
       await AsyncStorage.setItem('user_bio', bio);
@@ -237,10 +217,7 @@ export default function ProfileScreen() {
   
   const loadAchievementData = async () => {
     if (achievementStats) {
-      // Games/reviews/playtime/join-date are derived from REAL server data below.
-      // achievementStats are device-local AsyncStorage counters that drift from
-      // reality (they even survived onto a fresh account), so they're no longer
-      // trusted for anything the server actually knows.
+      // Stats come from server data; device-local achievementStats counters drift and are not trusted.
       setUserStats(prev => ({
         ...prev,
         listsCreated: achievementStats.listCount,
@@ -249,30 +226,25 @@ export default function ProfileScreen() {
       }));
     }
     
-    // Load recent achievements
     const recent = await getRecentAchievements();
     setAchievements(Array.isArray(recent) ? recent : []);
     
-    // Load total unlocked count
     const count = await getUnlockedCount();
     
-    // Load favorite genres
     const genres = await getFavoriteGenres(3);
     
     setUserStats(prev => ({ 
       ...prev, 
-      bio: prev.bio, // Preserve bio
+      bio: prev.bio,
       achievements: count,
       favoriteGenres: genres 
     }));
   };
 
-  // Show the signed-in user's saved avatar.
   useEffect(() => {
     if (user?.avatar) setSelectedAvatar(user.avatar);
   }, [user?.avatar]);
 
-  // Pick a preset avatar and persist it.
   const handleAvatarSelect = async (avatar: string) => {
     setSelectedAvatar(avatar);
     setShowAvatarModal(false);
@@ -284,7 +256,6 @@ export default function ProfileScreen() {
     }
   };
 
-  // Pick a photo from the gallery, upload it, and persist the URL.
   const handleUploadPhoto = async () => {
     try {
       // Load the native picker lazily so a missing module never blocks app start.
@@ -322,7 +293,6 @@ export default function ProfileScreen() {
     }
   };
 
-  // Bio editing functions
   const handleEditBio = () => {
     setBioText(userStats.bio);
     setIsEditingBio(true);
@@ -335,7 +305,6 @@ export default function ProfileScreen() {
     try {
       await AsyncStorage.setItem('user_bio', trimmedBio);
       
-      // Update state immediately
       setUserStats(prev => ({ ...prev, bio: trimmedBio }));
       
       setIsEditingBio(false);
@@ -353,11 +322,7 @@ export default function ProfileScreen() {
     setShowBioModal(false);
   };
 
-
-
-  // Gamer Level comes from the server, where XP is EARNED and stored per event.
-  // It was previously recomputed from current stats, which meant deleting a
-  // review or removing a game could make you LOSE XP and drop a level.
+  // Level comes from server-stored XP, so deleting a review or game never lowers it.
   const xp = xpState?.xp ?? 0;
   const level = xpState?.level ?? 1;
   const rank = xpState?.rank ?? 'Rookie';
@@ -367,10 +332,8 @@ export default function ProfileScreen() {
 
   const renderOverview = () => (
     <View className="mt-2">
-      {/* Connections (Steam import) */}
       <SteamConnectionCard />
 
-      {/* Gamer Level */}
       <View className="mb-8 rounded-2xl p-5" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
         <View className="flex-row items-center mb-4">
           <View
@@ -386,10 +349,7 @@ export default function ProfileScreen() {
               <Text className="text-xs font-bold" style={{ color: colors.tealBright }}>{rank}</Text>
             </View>
           </View>
-          {/* flexShrink:0 keeps the flex-1 column beside this from squeezing it —
-              Android then clips the label ("total XP" -> "total"). */}
-          {/* An explicit minWidth guarantees room for the label. Relying on the
-              shrink-wrapped width alone let Android clip "Total XP" -> "Total". */}
+          {/* flexShrink:0 + minWidth stop Android clipping "Total XP" to "Total". */}
           <View className="items-end ml-2" style={{ flexShrink: 0, minWidth: 72 }}>
             <Text
               className="font-bold text-base"
@@ -405,7 +365,6 @@ export default function ProfileScreen() {
             </Text>
           </View>
         </View>
-        {/* XP progress to next level */}
         <View className="h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: colors.elevated }}>
           <View style={{ height: '100%', width: `${levelProgress * 100}%`, backgroundColor: colors.teal, borderRadius: 999 }} />
         </View>
@@ -414,34 +373,29 @@ export default function ProfileScreen() {
         </Text>
       </View>
 
-      {/* Gaming Stats Grid */}
       <View className="mb-8">
         <Text className="font-bold text-xl text-white mb-4">
           Gaming Overview
         </Text>
         <View className="flex-row flex-wrap justify-between">
-          {/* Activity Streak */}
           <View className="w-[48%] mb-4 rounded-2xl p-4 items-center h-32" style={{ backgroundColor: colors.red }}>
             <Fire size={28} color={colors.void} weight="fill" />
             <Text className="font-bold text-2xl mt-2" style={{ color: colors.void }}>{streak}</Text>
             <Text className="text-sm font-semibold" style={{ color: alpha(colors.void, 0.75), alignSelf: 'stretch', textAlign: 'center' }}>Day Streak</Text>
           </View>
 
-          {/* Total Playtime */}
           <View className="w-[48%] mb-4 rounded-2xl p-4 items-center h-32" style={{ backgroundColor: colors.teal }}>
             <Clock size={28} color={colors.void} weight="fill" />
             <Text className="font-bold text-xl mt-2" style={{ color: colors.void }}>{totalPlaytime}</Text>
             <Text className="text-sm font-semibold" style={{ color: alpha(colors.void, 0.75), alignSelf: 'stretch', textAlign: 'center' }}>Total Time</Text>
           </View>
 
-          {/* Achievements */}
           <View className="w-[48%] mb-4 rounded-2xl p-4 items-center h-32" style={{ backgroundColor: colors.gold }}>
             <Trophy size={28} color={colors.void} weight="fill" />
             <Text className="font-bold text-2xl mt-2" style={{ color: colors.void }}>{userStats.achievements}</Text>
             <Text className="text-sm font-semibold" style={{ color: alpha(colors.void, 0.75), alignSelf: 'stretch', textAlign: 'center' }}>Achievements</Text>
           </View>
 
-          {/* Join Date */}
           <View className="w-[48%] mb-4 rounded-2xl p-4 items-center h-32" style={{ backgroundColor: colors.cyan }}>
             <Calendar size={28} color={colors.void} weight="fill" />
             <Text className="font-bold text-lg mt-2" style={{ color: colors.void }}>{joinDate}</Text>
@@ -450,7 +404,6 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      {/* Favorite Genres */}
       <View className="mb-8">
         <Text className="font-bold text-xl text-white mb-4">
           Favorite Genres
@@ -474,7 +427,6 @@ export default function ProfileScreen() {
         )}
       </View>
 
-      {/* Recent Achievements */}
       <View className="mb-6">
         <Text className="font-bold text-xl text-white mb-4">
           Recent Achievements
@@ -482,12 +434,11 @@ export default function ProfileScreen() {
         {achievements && achievements.length > 0 ? (
           <View className="space-y-3">
             {achievements.filter(achievement => achievement && achievement.id).slice(0, 3).map((achievement) => {
-              // Safety check for achievement object
               if (!achievement || !achievement.id) {
                 return null;
               }
               
-              const IconComponent = achievement.icon || Trophy; // Fallback to Trophy icon
+              const IconComponent = achievement.icon || Trophy;
               
               return (
                 <View key={achievement.id} className={`bg-[#12171E] rounded-xl p-4 mt-2 border ${
@@ -537,7 +488,6 @@ export default function ProfileScreen() {
     </View>
   );
 
-  // Icon + accent + verb for each activity type.
   const activityMeta = (type: ActivityEvent['type']) => {
     switch (type) {
       case 'reviewed': return { Icon: Star, color: colors.gold, verb: 'Reviewed' };
@@ -610,7 +560,6 @@ export default function ProfileScreen() {
         Detailed Statistics
       </Text>
       
-      {/* Main Stats Card */}
       <View className="bg-[#12171E] rounded-2xl p-5 mb-6 border border-[#232C37]">
         <View className="space-y-4">
           <View className="flex-row justify-between items-center py-2">
@@ -653,7 +602,6 @@ export default function ProfileScreen() {
         </View>
       </View>
       
-      {/* Streak Stats */}
       <View className="bg-[#12171E] rounded-2xl p-5 border border-[#232C37]">
         <Text className="font-bold text-lg text-white mb-4">Activity Streaks</Text>
         <View className="space-y-3">
@@ -676,8 +624,6 @@ export default function ProfileScreen() {
     </View>
   );
 
-
-  // Show loading state while user data is being fetched
   if (isLoading) {
     return (
       <LinearGradient
@@ -697,7 +643,6 @@ export default function ProfileScreen() {
     );
   }
 
-  // Show guest user state if not authenticated
   if (!isAuthenticated || !user) {
     return (
       <LinearGradient
@@ -727,7 +672,6 @@ export default function ProfileScreen() {
     <LinearGradient colors={gradients.screen} className="flex-1" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
       <StatusBar style="light" />
       <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
-        {/* Header */}
         <View className="flex-row items-center justify-between px-5 pt-3 pb-4">
           <Text className="font-bold text-[24px]" style={{ color: colors.text }}>Profile</Text>
           <TouchableOpacity
@@ -746,7 +690,6 @@ export default function ProfileScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.teal} colors={[colors.teal]} />}
         >
           <View className="px-5 pb-8">
-            {/* Profile Header */}
             <View className="items-center mb-8">
               <TouchableOpacity
                 className="relative mb-6"
@@ -776,18 +719,15 @@ export default function ProfileScreen() {
                 {userName}
               </Text>
 
-              {/* Rank + level chip */}
               <View className="flex-row items-center px-3 py-1.5 rounded-full mb-3" style={{ backgroundColor: alpha(colors.teal, 0.14), borderWidth: 1, borderColor: alpha(colors.teal, 0.3) }}>
                 <Trophy size={13} color={colors.tealBright} weight="fill" />
                 <Text className="font-bold text-xs ml-1.5" style={{ color: colors.tealBright }}>{rank} · Level {level}</Text>
               </View>
 
-              {/* Bio Section - Beautiful Design */}
               <View className="mb-6">
                 <View className="bg-[#12171E] rounded-2xl p-5 border border-[#232C37] min-w-full shadow-lg">
                   <View className="flex-row items-start justify-between mb-3">
                     <View className="flex-1 min-w-full">
-                      {/* <Text className="text-[#14C8B0] text-sm font-semibold mb-1">About Me</Text> */}
                       <Text className="text-[#F2F6F8] text-base leading-6">
                         {userStats.bio || "Tell others about your gaming interests, favorite genres, or what you're currently playing..."}
                       </Text>
@@ -805,7 +745,6 @@ export default function ProfileScreen() {
                 </View>
               </View>
               
-              {/* Quick Stats */}
               <View className="flex-row space-x-6 mt-2">
                 <View className="items-center">
                   <Text className="font-bold text-2xl text-white">{gamesCount}</Text>
@@ -822,7 +761,6 @@ export default function ProfileScreen() {
               </View>
             </View>
 
-            {/* Navigation Tabs */}
             <View className="flex-row mb-6 gap-2.5">
               {[
                 { id: 'overview', label: 'Overview' },
@@ -846,14 +784,12 @@ export default function ProfileScreen() {
               })}
             </View>
 
-            {/* Tab Content */}
             {activeTab === 'overview' && renderOverview()}
             {activeTab === 'activity' && renderActivity()}
             {activeTab === 'stats' && renderStats()}
           </View>
         </ScrollView>
 
-        {/* Avatar Selection Modal */}
         <Modal
           visible={showAvatarModal}
           transparent={true}
@@ -906,7 +842,6 @@ export default function ProfileScreen() {
           </View>
         </Modal>
 
-        {/* Bio Editing Modal */}
         <Modal
           visible={showBioModal}
           transparent={true}
@@ -966,7 +901,6 @@ export default function ProfileScreen() {
         </Modal>
       </SafeAreaView>
       
-      {/* Confirmation Modal */}
       <ConfirmationModal
         visible={confirmationState.visible}
         onClose={hideConfirmation}

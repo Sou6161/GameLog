@@ -1,9 +1,7 @@
 import { create } from 'zustand';
 import type { Achievement } from '@/services/achievementService';
 
-// Global queue of freshly-unlocked achievements waiting to be shown in the
-// themed "Achievement Unlocked" modal. Unlocks can fire from anywhere (e.g. the
-// review flow), so we push them here and render one shared modal at the root.
+// Queue of unlocked achievements, shown one at a time by a single modal at the root.
 interface AchievementUiState {
   queue: Achievement[];
   current: Achievement | null;
@@ -17,7 +15,6 @@ export const useAchievementUiStore = create<AchievementUiState>((set, get) => ({
   enqueue: (achievements) => {
     if (!achievements || achievements.length === 0) return;
     set((state) => {
-      // If nothing is showing, promote the first and queue the rest.
       if (!state.current) {
         return { current: achievements[0], queue: [...state.queue, ...achievements.slice(1)] };
       }

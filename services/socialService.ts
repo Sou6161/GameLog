@@ -14,7 +14,6 @@ export interface FeedItem {
 }
 
 export class SocialService {
-  // Toggle following a user; returns the new state + their follower count.
   static async toggleFollow(userId: string): Promise<{ following: boolean; followers: number }> {
     return apiRequest<{ following: boolean; followers: number }>(
       `/api/users/${encodeURIComponent(userId)}/follow`,
@@ -22,7 +21,6 @@ export class SocialService {
     );
   }
 
-  // Activity from the people the current user follows.
   static async getFeed(limit = 40): Promise<FeedItem[]> {
     try {
       const res = await apiRequest<{ feed: FeedItem[] }>(`/api/activity/feed?limit=${limit}`, {

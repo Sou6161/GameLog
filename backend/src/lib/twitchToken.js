@@ -1,8 +1,6 @@
 const axios = require('axios');
 
-// IGDB and Twitch share the same application/credentials. This obtains an
-// app access token via the client-credentials flow and caches it until it
-// nears expiry, so tokens never go stale (the old static token did).
+// Twitch client-credentials app token (shared with IGDB), cached until near expiry.
 let cachedToken = null;
 let tokenExpiry = 0;
 

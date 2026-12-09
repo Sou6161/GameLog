@@ -7,7 +7,6 @@ import { House, Compass, Plus, ListBullets, User } from 'phosphor-react-native';
 import { colors, glow } from '@/constants/theme';
 import { useGameStore } from '@/store/gameStore';
 
-// Active tabs sit in a solid glowing pill; inactive icons are muted.
 function TabIcon({ Icon, focused }: { Icon: any; focused: boolean }) {
   if (focused) {
     return (
@@ -33,7 +32,6 @@ function TabIcon({ Icon, focused }: { Icon: any; focused: boolean }) {
   );
 }
 
-// Raised center "+" action button (solid).
 function CenterButton({ focused }: { focused: boolean }) {
   return (
     <View
@@ -69,7 +67,7 @@ export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const fetchLibrary = useGameStore((s) => s.fetchLibrary);
 
-  // The library lives on the server now; load it once the user is in the app.
+  // Load the server-side library once the user is in the app.
   React.useEffect(() => {
     fetchLibrary();
   }, []);

@@ -22,7 +22,6 @@ function publicUser(row) {
   };
 }
 
-// POST /api/auth/register
 router.post('/register', async (req, res) => {
   try {
     const { email, password, username, securityQuestion, securityAnswer } = req.body || {};
@@ -60,7 +59,6 @@ router.post('/register', async (req, res) => {
   }
 });
 
-// POST /api/auth/login
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body || {};
@@ -88,7 +86,6 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// GET /api/auth/me
 router.get('/me', requireAuth, async (req, res) => {
   try {
     const { rows } = await query('SELECT * FROM users WHERE id = $1', [req.user.id]);
@@ -103,7 +100,6 @@ router.get('/me', requireAuth, async (req, res) => {
   }
 });
 
-// PATCH /api/auth/me — update the current user's profile (avatar, username).
 router.patch('/me', requireAuth, async (req, res) => {
   try {
     const b = req.body || {};
@@ -117,7 +113,6 @@ router.patch('/me', requireAuth, async (req, res) => {
       params.push(String(b.username).trim());
       sets.push(`username = $${params.length}`);
     }
-    // Privacy settings.
     for (const [key, column] of [
       ['profilePrivate', 'profile_private'],
       ['showReviews', 'show_reviews'],
@@ -145,7 +140,6 @@ router.patch('/me', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/auth/change-password — verify the current password, set a new one.
 router.post('/change-password', requireAuth, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body || {};
@@ -172,8 +166,7 @@ router.post('/change-password', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/auth/security-question { email } — returns the account's security
-// question so the user can answer it to reset. Email-free password recovery.
+// Returns the account's security question for email-free password reset.
 router.post('/security-question', async (req, res) => {
   try {
     const email = String((req.body || {}).email || '').trim().toLowerCase();
@@ -194,8 +187,6 @@ router.post('/security-question', async (req, res) => {
   }
 });
 
-// POST /api/auth/reset-password { email, answer, newPassword } — verify the
-// security answer, then set a new password.
 router.post('/reset-password', async (req, res) => {
   try {
     const { answer, newPassword } = req.body || {};
@@ -228,7 +219,7 @@ router.post('/reset-password', async (req, res) => {
   }
 });
 
-// POST /api/auth/logout — stateless JWT, so this is a no-op the client can call.
+// Stateless JWT, so logout is a no-op.
 router.post('/logout', (_req, res) => {
   return res.json({ success: true });
 });

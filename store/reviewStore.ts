@@ -28,7 +28,6 @@ export interface ReviewItem {
   helpfulByMe?: boolean;
 }
 
-// Convert backend Review to ReviewItem
 export const convertReviewToItem = (backendReview: Review): ReviewItem => ({
   id: backendReview.$id,
   userId: backendReview.userId,
@@ -53,7 +52,6 @@ export const convertReviewToItem = (backendReview: Review): ReviewItem => ({
   helpfulByMe: backendReview.helpfulByMe ?? false,
 });
 
-// Convert ReviewItem to backend Review format
 export const convertItemToReview = (reviewItem: ReviewItem): Omit<Review, '$id'> => ({
   userId: reviewItem.userId,
   username: reviewItem.username,
@@ -78,7 +76,6 @@ interface ReviewState {
   loading: boolean;
   error: string | null;
 
-  // Sync setters
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   setReviews: (reviews: ReviewItem[]) => void;
@@ -86,7 +83,6 @@ interface ReviewState {
   deleteReviewByGameId: (gameId: number) => void;
   deleteReviewById: (id: string) => void;
 
-  // Async operations (backed by ReviewService)
   fetchUserReviews: (userId: string) => Promise<void>;
   fetchGameReviews: (gameId: string, sort?: 'date' | 'rating' | 'helpful') => Promise<void>;
   createReview: (reviewData: Omit<ReviewItem, 'id'>) => Promise<ReviewItem>;
@@ -129,7 +125,6 @@ export const useReviewStore = create<ReviewState>((set, get) => ({
       set({ reviews: backendReviews.map(convertReviewToItem) });
     } catch (error) {
       console.error('Error fetching user reviews:', error);
-      // Don't set error state, just log it and continue with empty reviews
       set({ reviews: [] });
     } finally {
       set({ loading: false });

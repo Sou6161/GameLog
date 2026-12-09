@@ -4,10 +4,7 @@ const { igdb, escapeQuery } = require('./igdb');
 const STEAM_OPENID = 'https://steamcommunity.com/openid/login';
 const CLAIMED_ID_RE = /^https?:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/;
 
-// --- OpenID 2.0 -----------------------------------------------------------
-
-// Build the URL we send the user to. `identifier_select` means "let the user
-// pick their identity" — Steam then tells us who they are in the callback.
+// `identifier_select` lets the user pick their identity; Steam returns it in the callback.
 function buildOpenIdUrl(returnTo, realm) {
   const params = new URLSearchParams({
     'openid.ns': 'http://specs.openid.net/auth/2.0',
@@ -20,8 +17,7 @@ function buildOpenIdUrl(returnTo, realm) {
   return `${STEAM_OPENID}?${params.toString()}`;
 }
 
-// Ask Steam to confirm the callback params really came from them (prevents a
-// forged callback from linking an arbitrary SteamID). Returns SteamID64 or null.
+// Verify the callback with Steam so a forged one can't link an arbitrary SteamID. Returns SteamID64 or null.
 async function verifyOpenId(queryParams) {
   const claimed = queryParams['openid.claimed_id'];
   if (!claimed) return null;
@@ -42,8 +38,6 @@ async function verifyOpenId(queryParams) {
   const match = CLAIMED_ID_RE.exec(claimed);
   return match ? match[1] : null;
 }
-
-// --- Steam Web API --------------------------------------------------------
 
 function apiKey() {
   const key = process.env.STEAM_API_KEY;
@@ -80,8 +74,6 @@ async function getPlayerSummary(steamId) {
   }
 }
 
-// --- IGDB matching --------------------------------------------------------
-
 const EDITION_SUFFIXES = [
   'game of the year edition', 'goty edition', 'definitive edition', 'complete edition',
   'deluxe edition', 'ultimate edition', 'enhanced edition', 'special edition',
@@ -96,7 +88,6 @@ function cleanTitle(raw) {
     .replace(/\s+/g, ' ')
     .trim();
 
-  // Drop a trailing edition suffix, with or without a separating dash/colon.
   for (const suffix of EDITION_SUFFIXES) {
     const re = new RegExp(`[\\s:\\-–]*\\b${suffix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b\\s*$`, 'i');
     name = name.replace(re, '').trim();
@@ -107,10 +98,7 @@ function cleanTitle(raw) {
 const normalize = (s) =>
   String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-// A Steam library is full of things that aren't games and will never match an
-// IGDB entry: demos, betas, dedicated servers, SDKs, soundtracks, tools. Every
-// one of them would otherwise cost a fuzzy IGDB search and then land in the
-// user's "unmatched" list as noise. Drop them up front.
+// Non-games (demos, betas, servers, SDKs, soundtracks, tools) never match IGDB, so drop them up front.
 const NON_GAME_RE =
   /\b(demo|beta|playtest|public test|dedicated server|server|sdk|benchmark|soundtrack|ost|trailer|artbook|art book|wallpaper|editor|mod tool|toolkit|authoring tools|movie|videos?)\b/i;
 const NON_GAME_EXACT = new Set(['source filmmaker', 'steamvr', 'steam controller']);
@@ -137,15 +125,8 @@ function toMatch(game) {
   };
 }
 
-// Match Steam titles to IGDB entries.
-//
-// A per-game `search` for a 500-game library would be ~500 sequential IGDB
-// calls. Instead we do a batched exact-name pass first (a handful of calls that
-// resolve the large majority), then fall back to fuzzy `search` only for the
-// leftovers, with bounded concurrency.
+// Match Steam titles to IGDB: batched exact-name passes first, then bounded-concurrency fuzzy search for leftovers.
 async function matchGamesToIgdb(steamGames, onProgress) {
-  // Skip non-games entirely — they can't match, and searching for each one is
-  // the single biggest cost in a sync.
   const skipped = steamGames.filter((g) => isProbablyNotAGame(g.name));
   const candidates = steamGames.filter((g) => !isProbablyNotAGame(g.name));
 
@@ -153,8 +134,7 @@ async function matchGamesToIgdb(steamGames, onProgress) {
   const results = new Map(); // steam appid -> igdb match
   let done = 0;
 
-  // Index IGDB results by normalized name, preferring the earliest release when
-  // IGDB holds duplicates of the same title.
+  // Index by normalized name, preferring the earliest release among IGDB duplicates.
   const indexByName = (games) => {
     const byName = new Map();
     for (const g of games) {
@@ -167,7 +147,6 @@ async function matchGamesToIgdb(steamGames, onProgress) {
     return byName;
   };
 
-  // Run a batched name lookup over `pending` and record any hits.
   const batchPass = async (pending, buildWhere, chunkSize) => {
     for (let i = 0; i < pending.length; i += chunkSize) {
       const chunk = pending.slice(i, i + chunkSize);
@@ -190,13 +169,10 @@ async function matchGamesToIgdb(steamGames, onProgress) {
 
   const stillMissing = () => cleaned.filter((c) => !results.has(c.steam.appid));
 
-  // Pass 1 — exact list match. Cheap (~0.8s per chunk) but CASE-SENSITIVE, so it
-  // only catches titles whose casing already matches IGDB. Resolves the bulk.
+  // Pass 1: exact list match, cheap but case-sensitive.
   await batchPass(cleaned, (names) => `name = (${names.map((n) => `"${n}"`).join(',')})`, 60);
 
-  // Pass 2 — case-insensitive match for what pass 1 missed (Steam loves ALL CAPS,
-  // e.g. "ELDEN RING"). `~` is case-insensitive but takes no list, so we OR the
-  // terms. That costs ~3s per query, which is why it only runs on the leftovers.
+  // Pass 2: case-insensitive `~` match (no list support, so OR'd and slower) for the leftovers.
   await batchPass(stillMissing(), (names) => `(${names.map((n) => `name ~ "${n}"`).join(' | ')})`, 40);
 
   // Pass 3: fuzzy search for whatever both batch passes missed.
@@ -212,8 +188,7 @@ async function matchGamesToIgdb(steamGames, onProgress) {
             `${IGDB_FIELDS} search "${escapeQuery(c.title)}"; where version_parent = null; limit 5;`
           );
           if (!games.length) return;
-          // Accept only a confident hit: normalized names must match, or the
-          // IGDB name must be a prefix of the Steam title (handles subtitles).
+          // Accept only if normalized names match or the IGDB name prefixes the Steam title.
           const target = normalize(c.title);
           const hit =
             games.find((g) => normalize(g.name) === target) ||
@@ -233,8 +208,7 @@ async function matchGamesToIgdb(steamGames, onProgress) {
     if (hit) matched.push({ steam: c.steam, igdb: hit });
     else unmatched.push(c.steam);
   }
-  // `skipped` are non-games (demos/tools/soundtracks). They're reported apart
-  // from `unmatched` so the user's review list stays meaningful.
+  // `skipped` (non-games) is reported apart from `unmatched`.
   return { matched, unmatched, skipped };
 }
 

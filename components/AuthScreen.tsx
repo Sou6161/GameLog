@@ -52,7 +52,6 @@ export function AuthScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  // Signup security question (for email-free password recovery).
   const [securityQuestion, setSecurityQuestion] = useState(SECURITY_QUESTIONS[0]);
   const [securityAnswer, setSecurityAnswer] = useState('');
   const [showQuestionPicker, setShowQuestionPicker] = useState(false);
@@ -61,19 +60,16 @@ export function AuthScreen() {
   const loggedInUser = user ? { name: user.username } : null;
   const accent = isLogin ? colors.teal : colors.coral;
 
-  // ---- Bulletproof crossfading background -------------------------------
-  // Two persistent image layers over a permanent gradient base, so a slow or
-  // broken remote image degrades to a premium gradient instead of going blank.
+  // Two image layers over a gradient base, so a slow or broken image never leaves the screen blank.
   const [srcA, setSrcA] = useState(BACKGROUNDS[0]);
   const [srcB, setSrcB] = useState(BACKGROUNDS[1]);
   const opacityA = useRef(new Animated.Value(1)).current;
   const opacityB = useRef(new Animated.Value(0)).current;
-  const showingA = useRef(true);          // which layer is currently visible
-  const visibleIdx = useRef(0);           // index shown on the visible layer
+  const showingA = useRef(true);
+  const visibleIdx = useRef(0);
   const incomingLayer = useRef<'A' | 'B'>('B');
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Prefetch everything up front so swaps are instant and reliable.
   useEffect(() => {
     BACKGROUNDS.forEach((uri) => RNImage.prefetch(uri).catch(() => {}));
   }, []);
@@ -124,7 +120,6 @@ export function AuthScreen() {
     };
   }, []);
 
-  // ---- Title shimmer ----------------------------------------------------
   const titleGlow = useRef(new Animated.Value(0.85)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -167,7 +162,6 @@ export function AuthScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: colors.void }}>
-      {/* Permanent premium gradient base — the screen is never blank. */}
       <LinearGradient
         colors={['#0B1A20', '#06090D', '#0A1016']}
         start={{ x: 0.1, y: 0 }}
@@ -175,7 +169,6 @@ export function AuthScreen() {
         className="absolute inset-0"
       />
 
-      {/* Crossfading game-art layers */}
       <Animated.Image
         source={{ uri: srcA }}
         className="absolute inset-0 w-full h-full"
@@ -193,7 +186,6 @@ export function AuthScreen() {
         resizeMode="cover"
       />
 
-      {/* Cinematic scrims: darken top & bottom, tint toward the void. */}
       <LinearGradient
         colors={['rgba(6,9,13,0.55)', 'rgba(6,9,13,0.25)', 'rgba(6,9,13,0.92)']}
         start={{ x: 0.5, y: 0 }}
@@ -218,7 +210,6 @@ export function AuthScreen() {
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
         >
-          {/* Brand */}
           <View className="items-center mb-8">
             <Animated.View style={{ opacity: titleGlow }}>
               <View
@@ -236,7 +227,6 @@ export function AuthScreen() {
             </Text>
           </View>
 
-          {/* Card */}
           <View
             className="rounded-3xl overflow-hidden"
             style={{ borderWidth: 1, borderColor: alpha(accent, 0.35), ...glow(accent, 0.25, 30) }}
@@ -254,15 +244,12 @@ export function AuthScreen() {
                 {isLogin ? 'Sign in to continue your gaming journey.' : 'Join and start tracking your games.'}
               </Text>
 
-              {/* Name (sign up only) */}
               {!isLogin && (
                 <Field icon={User} placeholder="Display name" value={name} onChangeText={setName} accent={accent} />
               )}
               <Field icon={EnvelopeSimple} placeholder="Email" value={email} onChangeText={setEmail} accent={accent} keyboardType="email-address" />
               <Field icon={Lock} placeholder="Password" value={password} onChangeText={setPassword} accent={accent} secureTextEntry last={isLogin} />
 
-              {/* Security question (sign up only) — lets us recover the password
-                  without email. */}
               {!isLogin && (
                 <>
                   <TouchableOpacity
@@ -284,14 +271,12 @@ export function AuthScreen() {
                 </TouchableOpacity>
               )}
 
-              {/* Error */}
               {!!error && (
                 <View className="flex-row items-center mt-1 mb-3 px-3 py-2 rounded-xl" style={{ backgroundColor: alpha(colors.red, 0.12), borderWidth: 1, borderColor: alpha(colors.red, 0.4) }}>
                   <Text className="text-xs flex-1" style={{ color: '#FCA5A5' }}>{error}</Text>
                 </View>
               )}
 
-              {/* Submit */}
               <TouchableOpacity
                 activeOpacity={0.9}
                 onPress={onSubmit}
@@ -318,11 +303,8 @@ export function AuthScreen() {
                 </LinearGradient>
               </TouchableOpacity>
 
-              {/* Full-width divider line */}
               <View className="h-px my-5" style={{ backgroundColor: colors.border }} />
 
-              {/* Toggle — full sentence, centered, allowed to wrap so it always
-                  shows completely (no shrink-wrap truncation). */}
               <TouchableOpacity onPress={toggleMode} activeOpacity={0.8} className="py-1 px-2">
                 <Text className="text-sm text-center" style={{ color: colors.textMuted, alignSelf: 'stretch' }}>
                   {isLogin ? "Don't have an account? " : 'Already have an account? '}
@@ -336,7 +318,6 @@ export function AuthScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Security question picker (signup) */}
       <Modal visible={showQuestionPicker} transparent animationType="fade" onRequestClose={() => setShowQuestionPicker(false)}>
         <TouchableOpacity activeOpacity={1} onPress={() => setShowQuestionPicker(false)} className="flex-1 justify-center items-center px-6" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
           <View className="w-full rounded-3xl overflow-hidden" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
@@ -355,7 +336,6 @@ export function AuthScreen() {
         </TouchableOpacity>
       </Modal>
 
-      {/* Forgot password via security question */}
       <SecurityResetModal
         visible={showReset}
         accent={colors.teal}
@@ -373,8 +353,7 @@ export function AuthScreen() {
   );
 }
 
-// Forgot-password: enter email → we return your security question → answer it +
-// choose a new password. No email involved.
+// Forgot password: email -> security question -> answer + new password.
 function SecurityResetModal({
   visible,
   accent,
@@ -495,8 +474,7 @@ function ModalField({ icon: Icon, ...props }: { icon: any } & React.ComponentPro
   );
 }
 
-// A labelled input with a leading icon. Border colour only reacts to focus
-// (no elevation change) to avoid Android re-layout blurring the field.
+// Focus only changes the border colour (no elevation) to avoid Android re-layout blur.
 function Field({
   icon: Icon,
   accent,

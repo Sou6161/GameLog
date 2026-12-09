@@ -27,7 +27,6 @@ import { useSplashScreen } from '@/hooks/useSplashScreen';
 import AchievementUnlockedModal from '@/components/AchievementUnlockedModal';
 import Onboarding from '@/components/Onboarding';
 
-
 const queryClient = new QueryClient();
 
 function AuthGate() {
@@ -42,18 +41,15 @@ function AuthGate() {
       .catch(() => setOnboarded(true));
   }, []);
 
-  // Show splash screen first - this should always show regardless of auth state
   if (isSplashLoading) {
     return <SplashScreen onFinish={() => {}} />;
   }
 
-  // Show onboarding once, before auth, on first launch.
   if (onboarded === null) return null;
   if (!onboarded) {
     return <Onboarding onDone={() => setOnboarded(true)} />;
   }
 
-  // After splash screen, check authentication
   if (isLoading) {
     return null;
   }
@@ -65,7 +61,6 @@ function AuthGate() {
     <Stack
       screenOptions={{
         headerShown: false,
-        // Smooth iOS-style slide for push/pop on all platforms + edge-swipe back.
         animation: 'slide_from_right',
         animationDuration: 260,
         gestureEnabled: true,
@@ -82,9 +77,7 @@ function AuthGate() {
 export default function RootLayout() {
   useFrameworkReady();
 
-  // Keep the whole app in portrait; only the fullscreen video player unlocks to
-  // landscape (see MediaPlayerModal). Guarded so it no-ops if the native module
-  // isn't in the build yet.
+  // Lock portrait app-wide (MediaPlayerModal unlocks landscape); no-op if the native module is missing.
   useEffect(() => {
     (async () => {
       try {
@@ -94,8 +87,7 @@ export default function RootLayout() {
     })();
   }, []);
 
-  // Paint the native root/window background dark so screen transitions never
-  // flash white. Guarded so a missing module can't block startup.
+  // Paint the native root background dark so transitions never flash white; guarded against a missing module.
   useEffect(() => {
     (async () => {
       try {
@@ -115,8 +107,6 @@ export default function RootLayout() {
     Orbitron_700Bold,
     Orbitron_900Black,
   });
-
-
 
   if (!fontsLoaded && !fontError) {
     return null;

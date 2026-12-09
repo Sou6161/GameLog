@@ -14,7 +14,6 @@ async function helix(path, params) {
   return response.data;
 }
 
-// Health check used by the client's testConnection().
 router.get('/health', async (_req, res) => {
   try {
     await getTwitchToken();
@@ -25,8 +24,7 @@ router.get('/health', async (_req, res) => {
   }
 });
 
-// Live streams for a game name. Resolves the Twitch game id first, trying a
-// couple of name variations, then fetches its streams sorted by viewers.
+// Resolve the Twitch game id (trying name variations), then fetch streams by viewer count.
 router.get('/streams', async (req, res) => {
   try {
     const gameName = String(req.query.game || '').trim();
@@ -42,8 +40,7 @@ router.get('/streams', async (req, res) => {
         games = await helix('/games', { name: stripped });
       }
     }
-    // 3) Fuzzy category search (handles Twitch names that differ from IGDB,
-    //    e.g. "Sekiro: Shadows Die Twice" -> "SEKIRO: SHADOWS DIE TWICE").
+    // 3) Fuzzy category search, for Twitch names that differ from IGDB.
     if (!games.data || games.data.length === 0) {
       const search = await helix('/search/categories', { query: gameName, first: 1 });
       games = { data: search.data || [] };
@@ -62,7 +59,6 @@ router.get('/streams', async (req, res) => {
   }
 });
 
-// Streamer (user) info by ids: /api/twitch/users?ids=1,2,3
 router.get('/users', async (req, res) => {
   try {
     const ids = String(req.query.ids || '')

@@ -9,7 +9,6 @@ import {
 } from 'phosphor-react-native';
 import { apiRequest } from '@/lib/api';
 
-// Achievement types
 export interface Achievement {
   id: string;
   title: string;
@@ -25,9 +24,7 @@ export interface Achievement {
   };
 }
 
-// Display metadata for every achievement. Unlock STATE now comes from the server
-// (which evaluates these same thresholds against real data), so this is only the
-// title/icon/colour used to render each one.
+// Display metadata only; unlock state comes from the server.
 export const ACHIEVEMENT_DEFINITIONS: Achievement[] = [
   { id: 'first_review', title: 'First Steps', description: 'Write your first review', icon: Star, color: '#F59E0B', unlocked: false, category: 'reviews', requirement: { type: 'review_count', target: 1 } },
   { id: 'review_master_5', title: 'Review Enthusiast', description: 'Write 5 reviews', icon: Star, color: '#F59E0B', unlocked: false, category: 'reviews', requirement: { type: 'review_count', target: 5 } },
@@ -68,7 +65,6 @@ const EMPTY_STATS: UserStats = {
   currentStreak: 0, longestStreak: 0, fiveStarCount: 0, favoriteGenres: [],
 };
 
-// Merge server unlock state onto the display definitions.
 function mergeUnlocked(unlocked: { id: string; unlockedAt: string }[]): Achievement[] {
   const map = new Map(unlocked.map((u) => [u.id, u.unlockedAt]));
   return ACHIEVEMENT_DEFINITIONS.map((def) => ({
@@ -108,8 +104,7 @@ class AchievementService {
     return res.stats;
   }
 
-  // Recompute after an action; returns achievements newly unlocked this call so
-  // the app can show the unlock modal. XP for them is awarded server-side.
+  // Recompute after an action; returns newly unlocked achievements for the modal.
   async sync(): Promise<Achievement[]> {
     try {
       const res = await apiRequest<AchievementsResponse>('/api/achievements/sync', {
@@ -152,7 +147,6 @@ class AchievementService {
     }
   }
 
-  // Drop the in-memory cache (e.g. on logout) so the next user starts fresh.
   clearCache() {
     this.cache = null;
   }

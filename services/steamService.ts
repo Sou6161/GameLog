@@ -16,7 +16,6 @@ export interface SteamSyncResult {
   imported: number;
   updated: number;
   unmatched: number;
-  // Demos, servers, soundtracks and other non-games we deliberately ignore.
   skipped: number;
 }
 
@@ -27,8 +26,6 @@ export interface SteamUnmatchedGame {
 }
 
 export class SteamService {
-  // The Steam OpenID login URL to load in a WebView, plus the path we watch for
-  // to know the flow finished.
   static async startAuth(): Promise<{ url: string; callbackPath: string }> {
     return apiRequest<{ url: string; callbackPath: string }>('/api/steam/auth/start', {
       auth: true,
@@ -39,8 +36,7 @@ export class SteamService {
     return apiRequest<SteamStatus>('/api/steam/status', { auth: true });
   }
 
-  // Import the owned library. Throws ApiError with a readable message for the
-  // private-profile and cooldown cases.
+  // Throws ApiError with a readable message for private profiles and cooldowns.
   static async sync(force = false): Promise<SteamSyncResult> {
     return apiRequest<SteamSyncResult>('/api/steam/sync', {
       method: 'POST',

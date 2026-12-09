@@ -1,7 +1,6 @@
 const { query } = require('../db/pool');
 
-// Record a user action on their timeline. Best-effort: a logging failure must
-// never break the underlying action, so callers await this but it swallows errors.
+// Best-effort: logging errors are swallowed so they never break the calling action.
 async function logActivity(userId, type, fields = {}) {
   if (!userId || !type) return;
   try {
@@ -22,8 +21,7 @@ async function logActivity(userId, type, fields = {}) {
   }
 }
 
-// Current day-streak: consecutive days (up to today or yesterday) on which the
-// user had at least one activity event. Real data — not a device-local counter.
+// Current day-streak: consecutive active days ending today or yesterday.
 async function getStreak(userId) {
   const { rows } = await query(
     `SELECT DISTINCT (created_at AT TIME ZONE 'UTC')::date AS day
@@ -39,7 +37,6 @@ async function getStreak(userId) {
   const startOfDay = (d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   const todayUtc = startOfDay(today);
 
-  // The streak is only "live" if the most recent activity was today or yesterday.
   const gapFromToday = Math.round((todayUtc - startOfDay(days[0])) / oneDay);
   if (gapFromToday > 1) return 0;
 
@@ -52,8 +49,7 @@ async function getStreak(userId) {
   return streak;
 }
 
-// Current + longest day-streak, both derived from the distinct days a user was
-// active. Longest is the biggest run of consecutive active days ever.
+// Current and longest day-streaks from the distinct days a user was active.
 async function getStreakInfo(userId) {
   const { rows } = await query(
     `SELECT DISTINCT (created_at AT TIME ZONE 'UTC')::date AS day
@@ -71,7 +67,6 @@ async function getStreakInfo(userId) {
   const days = rows.map((r) => startOfDay(r.day));
   const todayUtc = startOfDay(new Date());
 
-  // Current streak: only counts if the latest activity was today or yesterday.
   let current = 0;
   if (Math.round((todayUtc - days[0]) / oneDay) <= 1) {
     current = 1;
@@ -81,7 +76,6 @@ async function getStreakInfo(userId) {
     }
   }
 
-  // Longest streak: scan all runs of consecutive days.
   let longest = 1;
   let run = 1;
   for (let i = 1; i < days.length; i++) {

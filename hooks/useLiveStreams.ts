@@ -74,7 +74,6 @@ export const useLiveStreams = (gameName: string) => {
     }
   }, [gameName]);
 
-  // Calculate pagination
   const totalPages = Math.ceil(totalStreams / streamsPerPage);
   const startIndex = (currentPage - 1) * streamsPerPage;
   const endIndex = startIndex + streamsPerPage;
@@ -100,7 +99,7 @@ export const useLiveStreams = (gameName: string) => {
 
   return {
     streams: paginatedStreams,
-    allStreams: streams, // Return all streams for filtering
+    allStreams: streams,
     loading,
     error,
     refetch: fetchLiveStreams,

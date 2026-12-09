@@ -1,11 +1,6 @@
-// Central HTTP client for the GameLog Node/Postgres backend.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Resolved at build time from the mode-specific env file:
-//   dev  (npm run dev)      -> .env.development  (local/LAN backend)
-//   prod (build / export)   -> .env.production   (deployed backend)
-// The fallback is the DEPLOYED URL — a shipped build should never accidentally
-// point at a developer's localhost.
+// Set per build mode (.env.development / .env.production); falls back to the deployed URL, never localhost.
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL || 'https://gamelog-api-vhfs.onrender.com';
 
@@ -51,8 +46,7 @@ interface RequestOptions {
   auth?: boolean; // attach Bearer token if available
 }
 
-// Generous enough to survive a Render free-tier cold start (~20–40s), but not
-// infinite — a hung request now fails with a clear message instead of freezing.
+// Long enough for a Render cold start (~20–40s) without hanging forever.
 const REQUEST_TIMEOUT_MS = 45000;
 
 export async function apiRequest<T = any>(
@@ -80,7 +74,6 @@ export async function apiRequest<T = any>(
       signal: controller.signal,
     });
   } catch (err: any) {
-    // Turn low-level failures into readable, actionable messages.
     if (err?.name === 'AbortError') {
       throw new ApiError('The server took too long to respond — it may be waking up. Please try again in a moment.', 0);
     }

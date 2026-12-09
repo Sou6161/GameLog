@@ -46,19 +46,16 @@ export default function ImageGalleryModal({
   const flatListRef = useRef<FlatList>(null);
   const isManualNavigation = useRef(false);
   
-  // Zoom and pan values
   const scale = useSharedValue(1);
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
 
-  // Reset transform values
   const resetTransform = () => {
     scale.value = withSpring(1);
     translateX.value = withSpring(0);
     translateY.value = withSpring(0);
   };
 
-  // Update current index when modal opens
   React.useEffect(() => {
     if (visible) {
       setCurrentIndex(initialIndex);
@@ -73,7 +70,6 @@ export default function ImageGalleryModal({
     }
   }, [visible, initialIndex]);
 
-  // Animated style for the image
   const animatedImageStyle = useAnimatedStyle(() => {
     return {
       transform: [
@@ -84,7 +80,6 @@ export default function ImageGalleryModal({
     };
   });
 
-  // Handle double tap to zoom
   const handleDoubleTap = () => {
     if (scale.value === 1) {
       scale.value = withSpring(2);
@@ -142,7 +137,6 @@ export default function ImageGalleryModal({
       <GestureHandlerRootView style={{ flex: 1 }}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.95)' }}>
           <SafeAreaView style={{ flex: 1 }}>
-            {/* Header */}
             <View style={{ 
               position: 'absolute', 
               top: 0, 
@@ -173,7 +167,6 @@ export default function ImageGalleryModal({
               </BlurView>
             </View>
 
-            {/* Image Gallery */}
             <FlatList
               ref={flatListRef}
               data={images}
@@ -199,9 +192,6 @@ export default function ImageGalleryModal({
               }}
             />
 
-            {/* Navigation Arrows - Removed for simpler swipe-only navigation */}
-
-            {/* Bottom Controls */}
             <View style={{ 
               position: 'absolute', 
               bottom: 0, 
@@ -216,7 +206,6 @@ export default function ImageGalleryModal({
                   </Text>
                 </View>
                 
-                {/* Thumbnail Strip */}
                 {images.length > 1 && (
                   <View style={{ 
                     flexDirection: 'row', 
@@ -233,7 +222,6 @@ export default function ImageGalleryModal({
                           setCurrentIndex(targetIndex);
                           flatListRef.current?.scrollToIndex({ index: targetIndex, animated: true });
                           resetTransform();
-                          // Reset manual navigation flag after animation
                           setTimeout(() => {
                             isManualNavigation.current = false;
                           }, 300);

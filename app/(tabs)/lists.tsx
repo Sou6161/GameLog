@@ -39,15 +39,12 @@ import ConfirmationModal from '@/components/ConfirmationModal';
 import { useAchievements } from '@/hooks/useAchievements';
 import { useAuth } from '@/hooks/useAuth';
 
-
-
 export default function ActivityScreen() {
   const [activeTab, setActiveTab] = useState('reviews');
   const [showCreateListModal, setShowCreateListModal] = useState(false);
   const [newListName, setNewListName] = useState('');
   const [newListDescription, setNewListDescription] = useState('');
   
-  // Achievement tracking
   const {
     trackListCreated,
     trackListDeleted,
@@ -56,8 +53,6 @@ export default function ActivityScreen() {
     trackReviewDeleted,
   } = useAchievements();
   
-  // Lists are persisted on the server (they used to be component state and were
-  // lost on every reload).
   const customLists = useListStore((s) => s.lists);
   const fetchLists = useListStore((s) => s.fetchLists);
   const createListOnServer = useListStore((s) => s.createList);
@@ -66,8 +61,7 @@ export default function ActivityScreen() {
   const [isSearching, setIsSearching] = useState(false);
   const { user } = useAuth();
   const allLibraryGames = useGameStore((s) => s.libraryGames);
-  // Steam-imported games are kept separate — they live in their own screen
-  // (/steam/library), so this library only shows what the user added manually.
+  // Steam imports have their own screen (/steam/library); this library shows manual adds only.
   const libraryGames = React.useMemo(
     () => allLibraryGames.filter((g) => g.source !== 'steam'),
     [allLibraryGames]
@@ -84,10 +78,8 @@ export default function ActivityScreen() {
   const deleteReview = useReviewStore((s) => s.deleteReview);
   const deleteReviewByGameId = useReviewStore((s) => s.deleteReviewByGameId);
   
-  // Confirmation modal
   const { confirmationState, showConfirmation, hideConfirmation } = useConfirmation();
   
-  // Fetch user reviews + lists when component mounts
   useEffect(() => {
     if (user) {
       fetchUserReviews(user.id);
@@ -97,14 +89,10 @@ export default function ActivityScreen() {
   
   const [editingList, setEditingList] = useState<any>(null);
 
-  // Game search state
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [selectedGames, setSelectedGames] = useState<any[]>([]);
 
-  // Reviewed games state (from Redux reviewed ids)
-
-  // Debounced REAL game search (IGDB) — this used to filter a hardcoded array.
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 2) {
@@ -165,8 +153,7 @@ export default function ActivityScreen() {
         });
         showConfirmation('Success', 'List updated successfully!', () => {}, 'success', 'OK', '');
       } else {
-        // The server creates the list and awards its XP (keyed by the list id,
-        // so re-saving can never farm more).
+        // The server awards list XP keyed by list id, so re-saving can never farm more.
         await createListOnServer({
           name: newListName,
           description: newListDescription,
@@ -223,7 +210,6 @@ export default function ActivityScreen() {
           );
           return;
         }
-        // Track achievement for deleting a list
         await trackListDeleted();
       },
       'danger',
@@ -268,7 +254,6 @@ export default function ActivityScreen() {
           return;
         }
 
-        // Track achievement for removing a game
         await trackGameRemoved();
 
         showConfirmation(
@@ -326,7 +311,6 @@ export default function ActivityScreen() {
   };
 
   const handleEditReview = (activity: any) => {
-    // Navigate to log screen with pre-filled data for editing
     router.push({
       pathname: '/log',
       params: {
@@ -358,14 +342,12 @@ export default function ActivityScreen() {
       async () => {
         console.log('Deleting all reviews');
         
-        // Track all deletions
         for (const review of reviews) {
           if (review.game && review.game.rating) {
             await trackReviewDeleted(review.game.rating);
           }
         }
         
-        // Delete all reviews from Redux
         reviews.forEach(review => {
           deleteReviewByGameId(review.game.id);
         });
@@ -391,7 +373,6 @@ export default function ActivityScreen() {
       contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? 120 : 100 }}
     >
       <View className="px-5 pb-8">
-        {/* Delete All Reviews Button */}
         {reviews.length > 0 && (
           <TouchableOpacity
             className="mb-4 p-3 bg-[#EF4444]/20 border border-[#EF4444]/40 rounded-xl flex-row items-center justify-center"
@@ -491,7 +472,6 @@ export default function ActivityScreen() {
       contentContainerStyle={{ paddingBottom: Platform.OS === 'web' ? 120 : 100 }}
     >
       <View className="px-5 pb-8">
-        {/* Steam games are a separate library — link across to them. */}
         {steamGameCount > 0 && (
           <TouchableOpacity
             activeOpacity={0.85}
@@ -664,7 +644,6 @@ export default function ActivityScreen() {
     <LinearGradient colors={gradients.screen} className="flex-1" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
       <StatusBar style="light" />
       <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
-        {/* Header */}
         <View className="flex-row items-center justify-between px-5 pt-3 pb-4">
           <View className="flex-row items-center gap-3">
             <View style={{ width: 42, height: 42, borderRadius: 14, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.teal, ...glow(colors.teal, 0.5, 12) }}>
@@ -679,7 +658,6 @@ export default function ActivityScreen() {
           </View>
         </View>
 
-        {/* Tab Navigation */}
         <View className="flex-row px-5 mb-4 gap-2.5">
           {TABS.map((tab) => {
             const active = activeTab === tab.id;
@@ -699,14 +677,12 @@ export default function ActivityScreen() {
           })}
         </View>
 
-        {/* Tab Content */}
         <View className="flex-1">
           {activeTab === 'reviews' && renderReviewsTab()}
           {activeTab === 'library' && renderLibraryTab()}
           {activeTab === 'lists' && renderListsTab()}
         </View>
 
-        {/* Create/Edit List Modal */}
         <Modal
           visible={showCreateListModal}
           transparent={true}
@@ -752,7 +728,6 @@ export default function ActivityScreen() {
                 textAlignVertical="top"
               />
 
-              {/* Game Search */}
               <View className="flex-row items-center bg-[#0A0E13] rounded-xl px-4 py-3 mb-4 border border-[#232C37]">
                 <MagnifyingGlass size={20} color="#AEB9C4" weight="bold" />
                 <TextInput
@@ -764,7 +739,6 @@ export default function ActivityScreen() {
                 />
               </View>
 
-              {/* Search Results */}
               {searchResults.length > 0 && (
                 <ScrollView
                   className="max-h-32 mb-4"
@@ -794,7 +768,6 @@ export default function ActivityScreen() {
                 </ScrollView>
               )}
 
-              {/* Selected Games */}
               {selectedGames.length > 0 && (
                 <View className="mb-4">
                   <Text className="text-white font-bold mb-2">
@@ -842,7 +815,6 @@ export default function ActivityScreen() {
         </Modal>
       </SafeAreaView>
       
-      {/* Confirmation Modal */}
       <ConfirmationModal
         visible={confirmationState.visible}
         onClose={hideConfirmation}

@@ -5,8 +5,7 @@ export default {
     name: "GameLog",
     slug: "gamelog",
     version: "1.0.0",
-    // "default" lets us control orientation at runtime (locked to portrait
-    // globally, forced to landscape only during fullscreen video playback).
+    // "default" lets us lock portrait at runtime and unlock landscape only for fullscreen video.
     orientation: "default",
     icon: "./assets/images/Gamelog App logo.png",
     scheme: "myapp",
@@ -30,11 +29,8 @@ export default {
       eas: {
         projectId: "d3e2232d-e04d-441c-aa47-0f0d722376da"
       },
-      // Environment variables
-      igdbClientId: process.env.EXPO_PUBLIC_IGDB_CLIENT_ID,
-      igdbClientSecret: process.env.EXPO_PUBLIC_IGDB_CLIENT_SECRET,
-      twitchClientId: process.env.EXPO_PUBLIC_TWITCH_CLIENT_ID,
-      twitchAccessToken: process.env.EXPO_PUBLIC_TWITCH_ACCESS_TOKEN,
+      // No API credentials here: EXPO_PUBLIC_* values are compiled into the app
+      // and readable by anyone. IGDB, Twitch and Steam keys live on the backend.
     },
     android: {
       package: "com.sourabh6161.gamelog"

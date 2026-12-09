@@ -54,15 +54,13 @@ import AddToListModal from '@/components/AddToListModal';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-// Upgrade an IGDB image URL to a higher-resolution size variant.
-// IGDB urls look like: https://images.igdb.com/igdb/image/upload/t_screenshot_med/abc.jpg
+// Swap an IGDB image URL's size token (e.g. t_screenshot_med) for a higher-resolution one.
 function toHiRes(url?: string, size: string = 't_1080p'): string | undefined {
   if (!url) return undefined;
   let out = url.startsWith('//') ? `https:${url}` : url;
   return out.replace(/\/t_[a-z0-9_]+\//i, `/${size}/`);
 }
 
-// A label/value row that never clips: label and value each get half the width.
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <View className="flex-row items-start justify-between" style={{ gap: 16 }}>
@@ -82,7 +80,6 @@ function GameDetailScreen() {
   const [selectedVideo, setSelectedVideo] = useState<any>(null);
   const [isVideoModalVisible, setIsVideoModalVisible] = useState(false);
   const [isVideoLoading, setIsVideoLoading] = useState(false);
-  // In-app media player (YouTube videos + Twitch live streams)
   const [player, setPlayer] = useState<PlayerMedia | null>(null);
   const [showAddToList, setShowAddToList] = useState(false);
   const [streamFilters, setStreamFilters] = useState({
@@ -94,12 +91,10 @@ function GameDetailScreen() {
   const [filteredPage, setFilteredPage] = useState(1);
   const streamsPerPage = 10;
 
-  // Reset filtered page when filters change
   useEffect(() => {
     setFilteredPage(1);
   }, [streamFilters]);
   
-  // Confirmation modal
   const { confirmationState, showConfirmation, hideConfirmation } = useConfirmation();
   const libraryGames = useGameStore((s) => s.libraryGames);
   const reviewedGameIds = useGameStore((s) => s.reviewedGameIds);
@@ -108,19 +103,15 @@ function GameDetailScreen() {
   const removeFromLibrary = useGameStore((s) => s.removeFromLibrary);
   const fetchGameReviews = useReviewStore((s) => s.fetchGameReviews);
   
-  // Achievement tracking
   const { trackGameAdded, trackGameRemoved } = useAchievements();
 
-  // Safely parse the game ID with error handling
   const gameId = id ? parseInt(id, 10) : 0;
   
-  // Community reviews (real, from the backend)
   const reviewsLoading = useReviewStore((s) => s.loading);
   const [reviewSort, setReviewSort] = useState<'date' | 'rating'>('date');
   // Optimistic overrides for helpful votes: reviewId -> { helpful, helpfulByMe }
   const [helpfulOverrides, setHelpfulOverrides] = useState<Record<string, { helpful: number; helpfulByMe: boolean }>>({});
 
-  // Fetch this game's public community reviews (re-fetch when sort changes).
   useEffect(() => {
     if (gameId) {
       setHelpfulOverrides({});
@@ -128,7 +119,6 @@ function GameDetailScreen() {
     }
   }, [gameId, reviewSort]);
 
-  // Toggle a helpful vote with an optimistic UI update.
   const handleHelpful = async (reviewId: string, current: { helpful: number; helpfulByMe: boolean }) => {
     const optimistic = {
       helpful: current.helpful + (current.helpfulByMe ? -1 : 1),
@@ -139,25 +129,20 @@ function GameDetailScreen() {
       const result = await ReviewService.voteHelpful(reviewId);
       setHelpfulOverrides((prev) => ({ ...prev, [reviewId]: result }));
     } catch (error) {
-      // Revert on failure.
       setHelpfulOverrides((prev) => ({ ...prev, [reviewId]: current }));
     }
   };
   
-  // Don't fetch if gameId is invalid
   const { data: gameDetail, isLoading, error } = useGameDetails(gameId);
 
-  // Live streams - only fetch when we have a game name
   const { streams: liveStreams, allStreams, loading: streamsLoading, error: streamsError, refetch: refetchStreams, pagination } = useLiveStreams(gameDetail?.name || '');
 
-  // Debug: Check what we have
   console.log('🔍 Component render - gameDetail:', gameDetail ? 'EXISTS' : 'NULL');
   console.log('🔍 Component render - gameDetail.name:', gameDetail?.name);
 
   const isInLibrary = gameDetail ? libraryGames.some(g => g.id === String(gameDetail.id)) : false;
   const hasReviewed = gameDetail ? reviewedGameIds.includes(String(gameDetail.id)) : false;
 
-  // Handle add to library
   const handleAddToLibrary = async () => {
     if (!gameDetail) return;
     if (!isInLibrary) {
@@ -225,7 +210,6 @@ function GameDetailScreen() {
     }
   };
 
-  // Safe navigation function
   const handleGoBack = () => {
     if (router.canGoBack()) {
       router.back();
@@ -272,12 +256,10 @@ function GameDetailScreen() {
     return num.toString();
   };
 
-  // Filter streams based on selected filters
   const getFilteredStreams = (streams: any[]) => {
     if (!streams || streams.length === 0) return [];
     
     const filtered = streams.filter(stream => {
-      // Viewer count filter
       if (streamFilters.viewerCount !== 'all') {
         const viewers = stream.viewer_count || 0;
         
@@ -290,12 +272,10 @@ function GameDetailScreen() {
         }
       }
 
-      // Language filter
       if (streamFilters.language !== 'all' && stream.language !== streamFilters.language) {
         return false;
       }
 
-      // Duration filter
       if (streamFilters.duration !== 'all') {
         const startTime = new Date(stream.started_at);
         const durationHours = (Date.now() - startTime.getTime()) / (1000 * 60 * 60);
@@ -304,7 +284,6 @@ function GameDetailScreen() {
         if (streamFilters.duration === 'long' && durationHours <= 8) return false;
       }
 
-      // Quality filter (based on thumbnail resolution)
       if (streamFilters.quality !== 'all') {
         const thumbnailUrl = stream.thumbnail_url;
         if (thumbnailUrl) {
@@ -321,7 +300,6 @@ function GameDetailScreen() {
       return true;
     });
 
-    // Debug logging
     console.log(`🔍 Filter Debug - ${streamFilters.viewerCount}:`, {
       totalStreams: streams.length,
       filteredCount: filtered.length,
@@ -332,13 +310,11 @@ function GameDetailScreen() {
     return filtered;
   };
 
-  // Get available languages from streams
   const getAvailableLanguages = (streams: any[]) => {
     const languages = [...new Set(streams.map(s => s.language).filter(Boolean))];
     return languages.sort();
   };
 
-  // Custom pagination for filtered streams
   const getFilteredPagination = (allStreams: any[]) => {
     const filteredStreams = getFilteredStreams(allStreams);
     const totalFilteredPages = Math.ceil(filteredStreams.length / streamsPerPage);
@@ -371,7 +347,6 @@ function GameDetailScreen() {
     };
   };
 
-  // Show error if no valid ID is provided
   if (!id || gameId === 0 || isNaN(gameId)) {
     return (
       <View className="flex-1 justify-center items-center bg-[#0A0E13] px-5">
@@ -424,7 +399,6 @@ function GameDetailScreen() {
     <View className="flex-1 bg-[#0A0E13]">
       <StatusBar style="light" />
       
-      {/* Hero banner */}
       <View>
         <View className="relative" style={{ height: 290 }}>
           <ImageBackground
@@ -433,7 +407,6 @@ function GameDetailScreen() {
             resizeMode="cover"
           />
 
-          {/* Back + Share buttons */}
           <SafeAreaView edges={['top']} className="absolute top-0 left-0 right-0">
             <View className="px-5 pt-2 flex-row items-center justify-between">
               <TouchableOpacity onPress={handleGoBack} className="w-10 h-10 rounded-full overflow-hidden" activeOpacity={0.85}>
@@ -450,9 +423,7 @@ function GameDetailScreen() {
           </SafeAreaView>
         </View>
 
-        {/* Info row — below the banner on the solid page background (no overlap) */}
         <View className="px-5 pt-4 flex-row gap-4">
-          {/* Cover */}
           <View
             className="rounded-2xl overflow-hidden"
             style={{ borderWidth: 1, borderColor: '#232C37', shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.4, shadowRadius: 8, elevation: 8 }}
@@ -464,7 +435,6 @@ function GameDetailScreen() {
             />
           </View>
 
-          {/* Title + meta */}
           <View className="flex-1 justify-center">
             <Text className="text-[21px] font-extrabold text-white mb-2 leading-6" numberOfLines={3}>
               {gameDetail.name}
@@ -487,9 +457,6 @@ function GameDetailScreen() {
         </View>
       </View>
 
-
-
-      {/* Tab Navigation */}
       <View className="mt-4 mb-3">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
           <View className="flex-row bg-[#12171E] rounded-2xl p-1 border border-[#232C37]">
@@ -510,11 +477,9 @@ function GameDetailScreen() {
         </ScrollView>
       </View>
 
-      {/* Content */}
       <ScrollView className="flex-1 px-4" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
         {selectedTab === 'overview' && (
           <View className="pb-8">
-            {/* Stats Row */}
             <View className="flex-row justify-between mb-6 bg-[#12171E] p-4 rounded-2xl border border-[#232C37]">
               <View className="items-center">
                 <View className="w-10 h-10 bg-[#FF7A5C]/20 rounded-full justify-center items-center mb-2">
@@ -549,7 +514,6 @@ function GameDetailScreen() {
               </View>
             </View>
 
-            {/* Description */}
             <View className="mb-6">
               <Text className="text-white text-xl font-bold mb-3">About This Game</Text>
               {gameDetail.summary && (
@@ -564,7 +528,6 @@ function GameDetailScreen() {
               )}
             </View>
 
-            {/* Detailed Game Information */}
             <View className="mb-6">
               <Text className="text-white text-xl font-bold mb-3">Game Information</Text>
               <View className="bg-[#12171E] rounded-2xl p-3 gap-2 border border-[#232C37]">
@@ -614,7 +577,6 @@ function GameDetailScreen() {
               </View>
             </View>
 
-            {/* Rating Breakdown */}
             <View className="mb-6">
               <Text className="text-white text-xl font-bold mb-3">Ratings & Reviews</Text>
               <View className="bg-[#12171E] rounded-2xl p-4 gap-5 border border-[#232C37]">
@@ -666,7 +628,6 @@ function GameDetailScreen() {
               </View>
             </View>
 
-            {/* Genres & Themes */}
             <View className="mb-6">
               <Text className="text-white text-xl font-bold mb-3">Genres & Themes</Text>
               <View className="gap-3">
@@ -713,7 +674,6 @@ function GameDetailScreen() {
 
         {selectedTab === 'media' && (
           <View className="pb-8">
-            {/* Screenshots */}
             <View className="mb-6">
               <Text className="text-white text-xl font-bold mb-3">Screenshots</Text>
               <ScrollView
@@ -738,7 +698,6 @@ function GameDetailScreen() {
                     {index === selectedScreenshot && (
                       <View className="absolute inset-0 bg-[#38BDF8]/20 rounded-xl" />
                     )}
-                    {/* Overlay to indicate it's clickable */}
                     <View className="absolute inset-0 justify-center items-center">
                       <View className="bg-black/30 rounded-full p-2">
                         <Eye size={16} color="#FFFFFF" weight="fill" />
@@ -749,7 +708,6 @@ function GameDetailScreen() {
               </ScrollView>
             </View>
 
-            {/* Videos */}
             {gameDetail.videos && gameDetail.videos.length > 0 && (
               <View className="mb-6">
                 <Text className="text-white text-xl font-bold mb-3">Videos</Text>
@@ -762,7 +720,6 @@ function GameDetailScreen() {
                       className="rounded-2xl overflow-hidden"
                       style={{ backgroundColor: '#12171E', borderWidth: 1, borderColor: '#232C37' }}
                     >
-                      {/* Thumbnail */}
                       <View className="relative" style={{ width: '100%', aspectRatio: 16 / 9 }}>
                         <Image
                           source={{ uri: `https://img.youtube.com/vi/${video.video_id}/hqdefault.jpg` }}
@@ -788,7 +745,6 @@ function GameDetailScreen() {
 
         {selectedTab === 'details' && (
           <View className="pb-8">
-            {/* Platforms */}
             <View className="mb-6">
               <Text className="text-white text-xl font-bold mb-3">Available Platforms</Text>
               <View className="flex-row flex-wrap gap-2">
@@ -805,7 +761,6 @@ function GameDetailScreen() {
               </View>
             </View>
 
-            {/* Release Dates by Platform */}
             {gameDetail.release_dates && gameDetail.release_dates.length > 0 && (
               <View className="mb-6">
                 <Text className="text-white text-xl font-bold mb-3">Release Dates</Text>
@@ -821,7 +776,6 @@ function GameDetailScreen() {
               </View>
             )}
 
-            {/* Game Development Details */}
             <View className="mb-6">
               <Text className="text-white text-xl font-bold mb-3">Development</Text>
               <View className="bg-[#1A212A] rounded-2xl p-4 gap-3">
@@ -835,7 +789,6 @@ function GameDetailScreen() {
               </View>
             </View>
 
-            {/* Game Perspectives & Modes */}
             <View className="mb-6">
               <Text className="text-white text-xl font-bold mb-3">Gameplay Details</Text>
               <View className="bg-[#1A212A] rounded-2xl p-4 gap-3">
@@ -848,7 +801,6 @@ function GameDetailScreen() {
               </View>
             </View>
 
-            {/* Community Stats */}
             <View className="mb-6">
               <Text className="text-white text-xl font-bold mb-3">Community</Text>
               <View className="bg-[#1A212A] rounded-2xl p-4 gap-3">
@@ -859,7 +811,6 @@ function GameDetailScreen() {
               </View>
             </View>
 
-            {/* Technical Information */}
             <View className="mb-6">
               <Text className="text-white text-xl font-bold mb-3">Technical Details</Text>
               <View className="bg-[#1A212A] rounded-2xl p-4 gap-3">
@@ -884,13 +835,11 @@ function GameDetailScreen() {
 
         {selectedTab === 'reviews' && (
           <View className="pb-12 px-1">
-            {/* Community Reviews Header */}
             <View className="mb-4">
               <Text className="text-white text-2xl font-bold mb-1">Community Reviews</Text>
               <Text className="text-gray-400 text-base">See what other players think about this game</Text>
             </View>
 
-            {/* Sort toggle */}
             {backendReviews.length > 0 && (
               <View className="flex-row gap-2 mb-4">
                 {([['date', 'Newest'], ['rating', 'Top Rated']] as const).map(([value, label]) => {
@@ -911,7 +860,6 @@ function GameDetailScreen() {
               </View>
             )}
 
-            {/* Reviews List */}
             {reviewsLoading ? (
               <View className="items-center py-10">
                 <ActivityIndicator size="large" color="#14C8B0" />
@@ -961,18 +909,15 @@ function GameDetailScreen() {
 
         {selectedTab === 'streams' && (
           <View className="pb-12 px-1">
-            {/* Live Streams Header */}
             <View className="mb-6">
               <Text className="text-white text-2xl font-bold mb-2">Live Streams</Text>
               <Text className="text-gray-400 text-base mb-4">
                 Watch live gameplay of {gameDetail.name}
               </Text>
 
-              {/* Stream Filters */}
               <View className="bg-[#12171E] rounded-xl p-4 border border-[#232C37]">
                 <Text className="text-white font-semibold mb-3">Filters</Text>
                 
-                {/* Viewer Count Filter */}
                 <View className="mb-3">
                   <Text className="text-gray-400 text-sm mb-2">Viewer Count</Text>
                   <View className="flex-row gap-2">
@@ -1003,7 +948,6 @@ function GameDetailScreen() {
                   </View>
                 </View>
 
-                {/* Language Filter */}
                 <View className="mb-3">
                   <Text className="text-gray-400 text-sm mb-2">Language</Text>
                   <View className="flex-row gap-2 flex-wrap">
@@ -1045,7 +989,6 @@ function GameDetailScreen() {
                   </View>
                 </View>
 
-                {/* Duration Filter */}
                 <View className="mb-3">
                   <Text className="text-gray-400 text-sm mb-2">Stream Duration</Text>
                   <View className="flex-row gap-2">
@@ -1076,7 +1019,6 @@ function GameDetailScreen() {
                   </View>
                 </View>
 
-                {/* Clear Filters */}
                 <TouchableOpacity
                   onPress={() => setStreamFilters({
                     viewerCount: 'all',
@@ -1091,7 +1033,6 @@ function GameDetailScreen() {
               </View>
             </View>
 
-            {/* Live Streams List */}
             {streamsLoading ? (
               <View className="items-center py-8">
                 <ActivityIndicator size="large" color="#38BDF8" />
@@ -1121,14 +1062,12 @@ function GameDetailScreen() {
                   const filteredPagination = getFilteredPagination(allStreams);
                   return (
                     <>
-                      {/* Filtered Streams Count */}
                       <View className="mb-4">
                         <Text className="text-gray-400 text-sm">
                           Showing {filteredPagination.streams.length} of {filteredPagination.totalStreams} filtered streams (from {allStreams.length} total)
                         </Text>
                       </View>
 
-                      {/* Streams List */}
                       <View className="space-y-4 w-full">
                         {filteredPagination.streams.map((stream) => (
                           <LiveStreamCard
@@ -1140,7 +1079,6 @@ function GameDetailScreen() {
                         ))}
                       </View>
 
-                      {/* Custom Pagination Controls */}
                       {filteredPagination.totalPages > 1 && (
                         <View className="mt-6 bg-[#12171E] rounded-xl p-4 border border-[#232C37]">
                           <View className="flex-row items-center justify-between mb-3">
@@ -1171,7 +1109,6 @@ function GameDetailScreen() {
                               </Text>
                             </TouchableOpacity>
 
-                            {/* Page Numbers */}
                             <View className="flex-row items-center gap-2">
                               {Array.from({ length: Math.min(5, filteredPagination.totalPages) }, (_, i) => {
                                 let pageNum;
@@ -1250,7 +1187,6 @@ function GameDetailScreen() {
         )}
       </ScrollView>
       
-      {/* Bottom Action Bar */}
       <View className="bg-[#12171E] px-4 py-3 border-t border-[#232C37]">
         <SafeAreaView edges={['bottom']}>
           <View className="flex-row gap-3">
@@ -1283,7 +1219,6 @@ function GameDetailScreen() {
               <Text className="ml-2 font-bold text-white">{hasReviewed ? 'Edit Review' : 'Review'}</Text>
             </TouchableOpacity>
 
-            {/* Add to a custom list */}
             <TouchableOpacity
               onPress={() => setShowAddToList(true)}
               activeOpacity={0.9}
@@ -1296,7 +1231,6 @@ function GameDetailScreen() {
         </SafeAreaView>
       </View>
 
-      {/* Add to list */}
       <AddToListModal
         visible={showAddToList}
         onClose={() => setShowAddToList(false)}
@@ -1308,7 +1242,6 @@ function GameDetailScreen() {
         } : null}
       />
       
-      {/* Image Gallery Modal */}
       <ImageGalleryModal
         visible={isGalleryVisible}
         images={gameDetail.screenshots || []}
@@ -1316,10 +1249,8 @@ function GameDetailScreen() {
         onClose={() => setIsGalleryVisible(false)}
       />
       
-      {/* In-app media player (YouTube videos + Twitch live streams) */}
       <MediaPlayerModal media={player} onClose={() => setPlayer(null)} />
 
-      {/* Confirmation Modal */}
       <ConfirmationModal
         visible={confirmationState.visible}
         onClose={hideConfirmation}

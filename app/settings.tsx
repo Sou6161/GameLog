@@ -38,19 +38,16 @@ export default function SettingsScreen() {
     getFavoriteGenres,
   } = useAchievements();
 
-  // Confirmation modal
   const { confirmationState, showConfirmation, hideConfirmation } = useConfirmation();
 
-  // Privacy settings — backed by the server (source of truth is `user`).
+  // Privacy toggles mirror the server-side settings on `user`.
   const [profilePrivate, setProfilePrivate] = useState(false);
   const [showReviews, setShowReviews] = useState(true);
   const [showActivity, setShowActivity] = useState(true);
 
-  // Statistics for display
   const [, setTotalAchievements] = useState(0);
   const [, setFavoriteGenres] = useState<string[]>([]);
 
-  // Keep the local toggles in sync with the authenticated user.
   useEffect(() => {
     if (user) {
       setProfilePrivate(!!user.profilePrivate);
@@ -74,8 +71,7 @@ export default function SettingsScreen() {
     }
   };
 
-  // Optimistically flip a privacy switch and persist it to the backend; revert
-  // on failure so the UI never lies about what's actually saved.
+  // Optimistically flip a privacy switch and persist it; revert on failure.
   const makePrivacyHandler =
     (key: 'profilePrivate' | 'showReviews' | 'showActivity', setter: (v: boolean) => void) =>
     async (value: boolean) => {
@@ -171,8 +167,7 @@ Data: ${JSON.stringify(exportData, null, 2)}`,
       'This clears cached game data so the app refetches fresh content. Your account and reviews are not affected.',
       async () => {
         try {
-          // Drop React Query's cached network responses (game lists, search,
-          // community reviews, profiles) so everything refetches fresh.
+          // Clear React Query's cache so everything refetches fresh.
           queryClient.clear();
           showConfirmation(
             'Cache Cleared',
@@ -291,7 +286,6 @@ Data: ${JSON.stringify(exportData, null, 2)}`,
     <LinearGradient colors={gradients.screen} className="flex-1" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
       <StatusBar style="light" />
       <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
-        {/* Header */}
         <View className="flex-row items-center justify-between px-5 pt-3 pb-4">
           <TouchableOpacity
             className="w-10 h-10 rounded-full justify-center items-center"
@@ -312,7 +306,6 @@ Data: ${JSON.stringify(exportData, null, 2)}`,
 
         <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
           <View className="px-5 pb-8">
-            {/* Privacy */}
             {renderSection({
               title: 'Privacy',
               children: (
@@ -345,7 +338,6 @@ Data: ${JSON.stringify(exportData, null, 2)}`,
               ),
             })}
 
-            {/* Data & Storage */}
             {renderSection({
               title: 'Data & Storage',
               children: (
@@ -366,7 +358,6 @@ Data: ${JSON.stringify(exportData, null, 2)}`,
               ),
             })}
 
-            {/* Gaming */}
             {renderSection({
               title: 'Gaming',
               children: (
@@ -382,7 +373,6 @@ Data: ${JSON.stringify(exportData, null, 2)}`,
               ),
             })}
 
-            {/* Support */}
             {renderSection({
               title: 'Support',
               children: (
@@ -419,7 +409,6 @@ Data: ${JSON.stringify(exportData, null, 2)}`,
               ),
             })}
 
-            {/* Account */}
             {renderSection({
               title: 'Account',
               children: (
@@ -451,7 +440,6 @@ Data: ${JSON.stringify(exportData, null, 2)}`,
         </ScrollView>
       </SafeAreaView>
 
-      {/* Confirmation Modal */}
       <ConfirmationModal
         visible={confirmationState.visible}
         onClose={hideConfirmation}

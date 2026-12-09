@@ -1,8 +1,4 @@
-# Render Blueprint — deploys the GameLog backend. The database is Neon
-# (external managed Postgres), and media is stored on Cloudinary.
-# In the Render dashboard: New > Blueprint, point it at this repo, then paste
-# the secret values when prompted (they are NOT stored in git).
-# Docs: https://render.com/docs/blueprint-spec
+# Render Blueprint for the backend (Neon Postgres, Cloudinary media); secrets are entered in the dashboard.
 services:
   - type: web
     name: gamelog-backend
@@ -23,15 +19,13 @@ services:
       - key: CORS_ORIGINS
         value: "*"
 
-      # --- Secrets: set in the dashboard (sync:false = prompt, never in git) ---
+      # Secrets: set in the dashboard (sync:false prompts, never stored in git)
 
-      # Neon Postgres pooled connection string
-      # (postgresql://USER:PASSWORD@...neon.tech/neondb?sslmode=require)
+      # Neon pooled Postgres connection string
       - key: DATABASE_URL
         sync: false
 
-      # This service's own public URL, e.g. https://gamelog-backend.onrender.com
-      # Steam redirects the in-app login WebView back here. Set after first deploy.
+      # This service's public URL; Steam redirects the login WebView here. Set after first deploy.
       - key: PUBLIC_BASE_URL
         sync: false
 

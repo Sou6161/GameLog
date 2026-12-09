@@ -5,17 +5,14 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Layered base
         void: '#06090D',
         bg: '#0A0E13',
         surface: '#12171E',
         'surface-alt': '#1A212A',
         elevated: '#232C37',
-        // Text
         text: '#F2F6F8',
         dim: '#AEB9C4',
         muted: '#6E7B88',
-        // Accents (no purple/pink)
         teal: { DEFAULT: '#14C8B0', bright: '#2DD4BF' },
         cyan: '#22D3EE',
         blue: '#3B82F6',
@@ -27,7 +24,6 @@ module.exports = {
         orange: '#FB923C',
         coral: '#FF7A5C',
         yellow: '#FACC15',
-        // Semantic
         primary: '#14C8B0',
         success: '#34D399',
         warning: '#F59E0B',

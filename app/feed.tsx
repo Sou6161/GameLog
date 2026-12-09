@@ -75,7 +75,6 @@ export default function FeedScreen() {
               const m = META[item.type] || META.reviewed;
               return (
                 <View key={item.id} className="flex-row items-center rounded-2xl p-3 mb-3" style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
-                  {/* Actor avatar → profile */}
                   <TouchableOpacity onPress={() => router.push({ pathname: '/user/[id]' as any, params: { id: item.userId } })}>
                     {item.userAvatar ? (
                       <Image source={{ uri: item.userAvatar }} className="w-10 h-10 rounded-full" style={{ borderWidth: 1, borderColor: colors.elevated }} />
@@ -86,7 +85,6 @@ export default function FeedScreen() {
                     )}
                   </TouchableOpacity>
 
-                  {/* Text → game detail when it has a game */}
                   <TouchableOpacity
                     className="flex-1 ml-3"
                     activeOpacity={0.8}

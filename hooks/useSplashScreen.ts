@@ -9,7 +9,6 @@ export function useSplashScreen() {
     if (hasStarted.current) return;
     hasStarted.current = true;
 
-    // Simulate app initialization time
     const timer = setTimeout(() => {
       setIsLoading(false);
     }, Platform.OS === 'web' ? 2000 : 3000); // Shorter on web, longer on mobile

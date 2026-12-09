@@ -7,9 +7,7 @@ import { useGameStore } from '@/store/gameStore';
 import { useReviewStore } from '@/store/reviewStore';
 import { useListStore } from '@/store/listStore';
 
-// Clear per-user state on logout so nothing bleeds into the next account. Server
-// data (reviews, library, lists, achievements, XP) is per-account already, so we
-// only reset in-memory stores and the device-local bio + achievement cache.
+// Reset in-memory stores and device-local caches on logout; server data is already per-account.
 async function clearLocalUserData() {
   try {
     achievementService.clearCache();
@@ -49,12 +47,10 @@ export function useAuth() {
           showActivity: currentUser.showActivity,
         });
       } else {
-        // No token or the token was rejected (401) — genuinely logged out.
         logoutStore();
       }
     } catch (error) {
-      // Transient failure (server restarting, network blip). Do NOT log out an
-      // already-authenticated user; just stop the initial loading state.
+      // Transient failure: keep the existing session instead of logging out.
       console.warn('Auth check failed (keeping current session):', error);
       if (useAuthStore.getState().user) {
         setLoading(false);
@@ -85,7 +81,6 @@ export function useAuth() {
       showActivity: u.showActivity,
     });
 
-  // Persist privacy settings and refresh the store.
   const updateSettings = async (patch: {
     profilePrivate?: boolean;
     showReviews?: boolean;
@@ -96,33 +91,28 @@ export function useAuth() {
     return updated;
   };
 
-  // Update the display name and refresh the store.
   const updateUsername = async (username: string) => {
     const updated = await authService.updateProfile({ username });
     applyUser(updated);
     return updated;
   };
 
-  // Change password (server verifies the current one).
   const changePassword = async (currentPassword: string, newPassword: string) => {
     await authService.changePassword(currentPassword, newPassword);
   };
 
-  // Permanently delete the account, then clear local session.
   const deleteAccount = async () => {
     await authService.deleteAccount();
     logoutStore();
     await clearLocalUserData();
   };
 
-  // Persist an avatar URL (e.g. a preset) and refresh the store.
   const saveAvatarUrl = async (url: string) => {
     const updated = await authService.updateProfile({ avatarUrl: url });
     applyUser(updated);
     return url;
   };
 
-  // Upload a new avatar image (data URI), persist it, and refresh the store.
   const updateAvatar = async (dataUri: string) => {
     const url = await authService.uploadImage(dataUri, 'avatar');
     return saveAvatarUrl(url);

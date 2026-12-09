@@ -74,13 +74,11 @@ export default function EditProfileScreen() {
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
           <ScrollView className="flex-1 px-5" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-            {/* Display name */}
             <Section title="Display Name" icon={User}>
               <Input value={username} onChangeText={setUsername} placeholder="Display name" />
               <SaveButton label="Save Name" onPress={saveName} loading={savingName} disabled={username.trim() === user?.username} />
             </Section>
 
-            {/* Password */}
             <Section title="Change Password" icon={Lock}>
               <Input value={currentPw} onChangeText={setCurrentPw} placeholder="Current password" secureTextEntry />
               <Input value={newPw} onChangeText={setNewPw} placeholder="New password (min 8 chars)" secureTextEntry />

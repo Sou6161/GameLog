@@ -11,7 +11,6 @@ export interface AddToListGame {
   genre?: string;
 }
 
-// Add/remove a game to any of the user's lists, or spin up a new list with it.
 export default function AddToListModal({
   visible,
   game,
@@ -84,7 +83,6 @@ export default function AddToListModal({
             </TouchableOpacity>
           </View>
 
-          {/* Game being added */}
           <View className="flex-row items-center px-5 py-3" style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>
             {game.coverUrl ? (
               <Image source={{ uri: game.coverUrl }} className="w-9 h-12 rounded-lg mr-3" />
@@ -93,7 +91,6 @@ export default function AddToListModal({
           </View>
 
           <ScrollView className="px-5" contentContainerStyle={{ paddingVertical: 12, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
-            {/* Create new list */}
             <View className="flex-row items-center mb-3">
               <View className="flex-1 flex-row items-center rounded-xl px-3" style={{ backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border }}>
                 <ListBullets size={16} color={colors.textMuted} weight="bold" />

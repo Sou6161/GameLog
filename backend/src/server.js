@@ -20,12 +20,10 @@ const achievementRoutes = require('./routes/achievements');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Behind a hosting proxy (Render/Railway/Fly), trust it so rate-limit and
-// req.protocol (used to build the Steam callback URL) see the real client/scheme.
+// Trust the hosting proxy so rate limiting and req.protocol see the real client.
 app.set('trust proxy', 1);
 
-// Security headers. crossOriginResourcePolicy is relaxed because the Steam
-// OpenID callback renders a tiny standalone page inside the app's WebView.
+// crossOriginResourcePolicy is relaxed for the Steam callback page shown in the WebView.
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
 const corsOrigins = (process.env.CORS_ORIGINS || 'http://localhost:8081,http://localhost:3000,http://localhost:19006')
@@ -38,13 +36,11 @@ app.use(
     origin: corsOrigins,
   })
 );
-// Allow base64 image/media payloads.
 app.use(express.json({ limit: '25mb' }));
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
-// Throttle auth endpoints so login/register can't be brute-forced: 20 attempts
-// per IP per 15 minutes. Successful requests still count, which is fine here.
+// Auth rate limit: 20 attempts per IP per 15 minutes.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,

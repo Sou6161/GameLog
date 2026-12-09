@@ -77,7 +77,6 @@ export default function ConfirmationModal({
           className="rounded-3xl mx-6 overflow-hidden"
           style={{ width: width - 48, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
         >
-          {/* Header (solid) */}
           <View className="px-6 py-4" style={{ backgroundColor: config.headerBg }}>
             <View className="flex-row items-center justify-between">
               <View className="flex-row items-center flex-1">
@@ -98,13 +97,11 @@ export default function ConfirmationModal({
             </View>
           </View>
 
-          {/* Content */}
           <View className="px-6 py-6">
             <Text className="text-base leading-6 mb-6" style={{ color: colors.textDim }}>
               {message}
             </Text>
 
-            {/* Action Buttons */}
             {cancelText && cancelText !== '' ? (
               <View className="flex-row gap-3">
                 <TouchableOpacity

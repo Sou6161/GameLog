@@ -1,7 +1,6 @@
 const axios = require('axios');
 
-// Shared IGDB access. Uses the Twitch client-credentials app token, cached until
-// it expires. Used by the games proxy routes and by the Steam library matcher.
+// Shared IGDB access using the cached Twitch client-credentials token.
 const CLIENT_ID = process.env.IGDB_CLIENT_ID;
 const CLIENT_SECRET = process.env.IGDB_CLIENT_SECRET;
 
@@ -24,7 +23,6 @@ async function getAccessToken() {
   return accessToken;
 }
 
-// POST an Apicalypse query to an IGDB endpoint (defaults to /games).
 async function igdb(query, endpoint = 'games') {
   const token = await getAccessToken();
   const response = await axios.post(`https://api.igdb.com/v4/${endpoint}`, query, {

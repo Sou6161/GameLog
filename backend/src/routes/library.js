@@ -22,7 +22,6 @@ function serialize(row) {
   };
 }
 
-// GET /api/library — the current user's library.
 router.get('/', requireAuth, async (req, res) => {
   try {
     const { rows } = await query(
@@ -36,7 +35,6 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/library — add (or upsert) a game. Manual adds by default.
 router.post('/', requireAuth, async (req, res) => {
   try {
     const b = req.body || {};
@@ -82,7 +80,6 @@ router.post('/', requireAuth, async (req, res) => {
   }
 });
 
-// PATCH /api/library/:gameId — update status/platform.
 router.patch('/:gameId', requireAuth, async (req, res) => {
   try {
     const b = req.body || {};
@@ -115,7 +112,6 @@ router.patch('/:gameId', requireAuth, async (req, res) => {
   }
 });
 
-// DELETE /api/library/:gameId
 router.delete('/:gameId', requireAuth, async (req, res) => {
   try {
     await query('DELETE FROM library_games WHERE user_id = $1 AND game_id = $2', [

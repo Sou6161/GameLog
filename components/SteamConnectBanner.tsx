@@ -8,8 +8,7 @@ import { SteamService } from '@/services/steamService';
 
 const DISMISS_KEY = '@gamelog_steam_banner_dismissed';
 
-// One-time prompt on Home introducing the Steam import. Hides itself once the
-// user connects Steam or dismisses it.
+// One-time Home prompt for the Steam import; hides once connected or dismissed.
 export default function SteamConnectBanner() {
   const [visible, setVisible] = useState(false);
 
@@ -23,7 +22,6 @@ export default function SteamConnectBanner() {
           SteamService.getStatus().catch(() => null),
         ]);
         if (cancelled) return;
-        // Only pitch it to people who haven't connected and haven't dismissed.
         setVisible(!dismissed && !!status && !status.connected);
       } catch {
         // Never let the banner break the home screen.

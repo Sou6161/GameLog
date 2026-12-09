@@ -1,5 +1,4 @@
-// Initialize the database schema.
-// Usage: npm run db:init   (requires DATABASE_URL in backend/.env)
+// Usage: npm run db:init (needs DATABASE_URL in backend/.env)
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');

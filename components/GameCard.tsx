@@ -43,7 +43,6 @@ export function GameCard({ game, width = 148 }: GameCardProps) {
           style={{ width, height: imgHeight }}
         />
 
-        {/* Rating pill */}
         {rating && (
           <View
             className="absolute top-2.5 right-2.5 flex-row items-center px-2 py-1 rounded-full"
@@ -54,7 +53,6 @@ export function GameCard({ game, width = 148 }: GameCardProps) {
           </View>
         )}
 
-        {/* Genre chip */}
         {genre && (
           <View className="absolute bottom-2.5 left-2.5 rounded-lg px-2 py-1" style={{ backgroundColor: colors.teal }}>
             <Text className="font-bold text-[9px] tracking-wide uppercase" style={{ color: colors.void }} numberOfLines={1}>{genre}</Text>

@@ -37,9 +37,7 @@ const SLIDES = [
   },
 ];
 
-// Controlled carousel: the slide row is positioned by an Animated translateX
-// driven by `index`. No ScrollView ref (whose imperative scrollTo proved
-// unreliable here), so the Next button always advances.
+// Carousel driven by an Animated translateX from `index` (ScrollView scrollTo was unreliable).
 export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [index, setIndex] = useState(0);
   const [pageW, setPageW] = useState(WINDOW_W);
@@ -57,7 +55,6 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     }).start();
   };
 
-  // Keep position correct if the measured width changes.
   useEffect(() => {
     tx.setValue(-index * pageW);
   }, [pageW]);
@@ -74,7 +71,6 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     else finish();
   };
 
-  // Optional swipe support.
   const pan = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy),
@@ -92,14 +88,12 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     <LinearGradient colors={gradients.screen} className="flex-1" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
       <StatusBar style="light" />
       <SafeAreaView className="flex-1" edges={['top', 'bottom']}>
-        {/* Skip */}
         <View className="flex-row justify-end px-5 pt-2">
           <TouchableOpacity onPress={finish} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Text className="text-sm font-semibold" style={{ color: colors.textMuted }}>Skip</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Slides */}
         <View
           style={{ flex: 1, overflow: 'hidden' }}
           onLayout={(e) => setPageW(e.nativeEvent.layout.width)}
@@ -118,7 +112,6 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
           </Animated.View>
         </View>
 
-        {/* Dots */}
         <View className="flex-row justify-center mb-6" style={{ gap: 8 }}>
           {SLIDES.map((_, i) => (
             <TouchableOpacity key={i} onPress={() => animateTo(i)} hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}>
@@ -130,7 +123,6 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
           ))}
         </View>
 
-        {/* CTA */}
         <View className="px-6 pb-4">
           <TouchableOpacity
             onPress={next}

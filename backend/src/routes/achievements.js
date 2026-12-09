@@ -5,8 +5,7 @@ const { syncAchievements } = require('../lib/achievements');
 
 const router = express.Router();
 
-// GET /api/achievements — current unlock state + real stats. Also runs a sync,
-// so simply opening the profile unlocks anything already earned.
+// Also syncs, so opening the profile unlocks anything already earned.
 router.get('/', requireAuth, async (req, res) => {
   try {
     const result = await syncAchievements(req.user.id);
@@ -17,8 +16,7 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/achievements/sync — recompute after an action (review/add/list) and
-// return `newlyUnlocked` so the app can pop the unlock modal.
+// Recompute after an action and return `newlyUnlocked` for the unlock modal.
 router.post('/sync', requireAuth, async (req, res) => {
   try {
     const result = await syncAchievements(req.user.id);
@@ -29,8 +27,7 @@ router.post('/sync', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/achievements/reset — clear this user's unlocks (they re-earn on the
-// next sync, since achievements reflect real data).
+// Clear unlocks; they are re-earned on the next sync from real data.
 router.post('/reset', requireAuth, async (req, res) => {
   try {
     await query('DELETE FROM achievements_unlocked WHERE user_id = $1', [req.user.id]);

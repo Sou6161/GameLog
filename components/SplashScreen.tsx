@@ -12,19 +12,16 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    // Start progress animation
     const animation = Animated.timing(progressAnim, {
       toValue: 1,
-      duration: 2800, // 2.8 seconds to reach 100%
+      duration: 2800,
       useNativeDriver: false,
     });
 
-    // Update progress percentage
     const progressListener = progressAnim.addListener(({ value }) => {
       const percentage = Math.round(value * 100);
       setProgress(percentage);
       
-      // Ensure we reach exactly 100%
       if (value >= 0.99) {
         setProgress(100);
       }
@@ -32,12 +29,10 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
 
     animation.start();
 
-    // Set 100% after animation completes
     const completeTimer = setTimeout(() => {
       setProgress(100);
     }, 2800);
 
-    // Navigate after splash duration
     const timer = setTimeout(() => {
       onFinish();
     }, 3000);
@@ -58,9 +53,7 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
         end={{ x: 1, y: 1 }}
         className="flex-1"
       >
-        {/* Enhanced Background Pattern */}
         <View className="absolute top-0 left-0 right-0 bottom-0">
-          {/* Top decorative elements */}
           <View className="absolute top-[15%] left-[8%] opacity-8">
             <GameController size={32} color="#9146FF" weight="fill" />
           </View>
@@ -68,7 +61,6 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
             <Star size={28} color="#00B5AD" weight="fill" />
           </View>
           
-          {/* Middle decorative elements */}
           <View className="absolute top-[45%] left-[5%] opacity-6">
             <Trophy size={24} color="#FFD700" weight="fill" />
           </View>
@@ -76,7 +68,6 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
             <GameController size={26} color="#9146FF" weight="fill" />
           </View>
           
-          {/* Bottom decorative elements */}
           <View className="absolute top-[75%] left-[12%] opacity-8">
             <Star size={22} color="#00B5AD" weight="fill" />
           </View>
@@ -84,7 +75,6 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
             <Trophy size={20} color="#FFD700" weight="fill" />
           </View>
           
-          {/* Subtle corner accents */}
           <View className="absolute top-[10%] right-[5%] opacity-5">
             <Star size={18} color="#FFFFFF" weight="fill" />
           </View>
@@ -93,23 +83,18 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
           </View>
         </View>
 
-        {/* Main Content */}
         <View className="flex-1 justify-center items-center px-10">
-          {/* Logo Container */}
           <View className="items-center mb-12">
-            {/* Main Logo with enhanced styling */}
             <View className="w-32 h-32 rounded-full bg-gradient-to-br from-[#9146FF]/20 to-[#9146FF]/5 justify-center items-center mb-6 border-2 border-[#9146FF]/30 shadow-lg shadow-[#9146FF]/20">
               <View className="w-28 h-28 rounded-full bg-[#9146FF]/10 justify-center items-center">
                 <GameController size={52} color="#9146FF" weight="fill" />
               </View>
             </View>
 
-            {/* App Name with enhanced typography */}
             <Text className="text-4xl font-black text-white text-center mb-3 tracking-widest">
               GameLog
             </Text>
 
-            {/* Tagline with better styling */}
             <View className="bg-white/5 rounded-full px-6 py-2 border border-white/10">
               <Text className="text-base text-gray-300 text-center font-medium tracking-wide">
                 Track • Review • Discover
@@ -117,7 +102,6 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
             </View>
           </View>
 
-          {/* Features Icons with enhanced styling */}
           <View className="flex-row justify-around w-full mb-16 px-4">
             <View className="items-center">
               <View className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#FFD700]/20 to-[#FFD700]/5 justify-center items-center mb-3 border border-[#FFD700]/20 shadow-lg shadow-[#FFD700]/10">
@@ -147,14 +131,10 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
             </View>
           </View>
 
-          {/* Animated Circular Progress Bar */}
           <View className="items-center">
-            {/* Circular Progress Container */}
             <View className="relative w-20 h-20 mb-6">
-              {/* Background Circle */}
               <View className="absolute inset-0 rounded-full border-4 border-white/10" />
               
-              {/* Animated Progress Circle */}
               <Animated.View 
                 className="absolute inset-0 rounded-full border-4 border-transparent"
                 style={{
@@ -171,7 +151,6 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
                 }}
               />
               
-              {/* Inner Content */}
               <View className="absolute inset-2 rounded-full bg-gradient-to-br from-[#9146FF]/10 to-[#9146FF]/5 justify-center items-center border border-[#9146FF]/20">
                 <Animated.Text 
                   className="text-[#9146FF] font-bold text-xs"
@@ -187,7 +166,6 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
               </View>
             </View>
             
-            {/* Loading Text with enhanced styling */}
             <View className="flex-row items-center bg-white/5 rounded-full px-4 py-2 border border-white/10">
               <Text className="text-gray-300 text-sm font-medium mr-3">
                 Loading your gaming experience
@@ -201,7 +179,6 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
           </View>
         </View>
 
-        {/* Enhanced Bottom Branding */}
         <View className="absolute bottom-12 left-0 right-0 items-center">
           <View className="flex-row items-center bg-white/5 rounded-full px-4 py-2 border border-white/10">
             <Text className="text-gray-400 text-sm font-medium mr-2">

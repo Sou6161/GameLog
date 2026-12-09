@@ -15,14 +15,11 @@ interface Props {
   onClose: () => void;
 }
 
-// The Twitch embed player validates the `parent` query param against the page
-// origin. In a WebView we set the HTML `baseUrl` to the same host so it matches.
+// Twitch validates `parent` against the page origin, so the WebView baseUrl uses the same host.
 const TWITCH_PARENT = 'gamelog.app';
 
 function twitchHtml(channel: string) {
-  // The iframe must fill the WebView. A percentage height only resolves against
-  // a parent that HAS a height, so html/body need an explicit 100% — otherwise
-  // the player collapses to its intrinsic size and floats in a black box.
+  // html/body need an explicit 100% height or the iframe collapses to its intrinsic size.
   return `<!DOCTYPE html><html><head>
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <style>
@@ -46,8 +43,7 @@ function twitchHtml(channel: string) {
     </body></html>`;
 }
 
-// Runtime orientation control (guarded so it no-ops if the native module isn't
-// in the current build yet — the app still works, fullscreen just won't rotate).
+// Orientation control; no-ops if the native module isn't in the build.
 async function lockLandscape() {
   try {
     const SO = await import('expo-screen-orientation');
@@ -71,7 +67,6 @@ export default function MediaPlayerModal({ media, onClose }: Props) {
     return () => sub.remove();
   }, []);
 
-  // Reset when the media changes.
   React.useEffect(() => {
     setLoading(true);
     setFullscreen(false);
@@ -99,8 +94,7 @@ export default function MediaPlayerModal({ media, onClose }: Props) {
     onClose();
   };
 
-  // Largest 16:9 rectangle that fits within the given bounds (so the video AND
-  // YouTube's control bar always fit on screen — no scrolling).
+  // Largest 16:9 box that fits, so the video and its controls stay on screen.
   const fit16x9 = (maxW: number, maxH: number) => {
     let w = maxW;
     let h = Math.round((w * 9) / 16);
@@ -169,8 +163,7 @@ export default function MediaPlayerModal({ media, onClose }: Props) {
         allowsFullscreenVideo
         scrollEnabled={false}
         bounces={false}
-        // Our CSS already sizes the iframe to 100%; letting Android rescale the
-        // page on top of that is what shrinks the player.
+        // Don't let Android rescale the page; the CSS already sizes the iframe.
         scalesPageToFit={false}
         mediaPlaybackRequiresUserAction={false}
         javaScriptEnabled
@@ -203,20 +196,18 @@ export default function MediaPlayerModal({ media, onClose }: Props) {
       <SafeAreaProvider>
       <View className="flex-1" style={{ backgroundColor: '#000' }}>
         {fullscreen ? (
-          // ---------- Fullscreen: device is in landscape, fit 16:9 to the screen ----------
+          // Fullscreen: landscape, fit 16:9 to the screen.
           <View className="flex-1 justify-center items-center" style={{ backgroundColor: '#000' }}>
             <View style={{ width: winW, height: winH, backgroundColor: '#000' }}>
               {renderPlayer(winW, winH)}
             </View>
-            {/* Exit button kept clear of the status bar / nav bar / notch */}
             <SafeAreaView edges={['top', 'right', 'left', 'bottom']} style={{ position: 'absolute', top: 0, right: 0 }}>
               <View style={{ padding: 14 }}><FsButton /></View>
             </SafeAreaView>
           </View>
         ) : (
-          // ---------- Windowed (centered, YouTube-app size) ----------
+          // Windowed: centered, YouTube-app size.
           <View className="flex-1 justify-center">
-            {/* Header */}
             <View className="absolute top-0 left-0 right-0 flex-row items-center justify-between px-4 pt-12 pb-3 z-10">
               <Text className="flex-1 text-base font-bold mr-3 text-white" numberOfLines={1}>{media?.title || 'Player'}</Text>
               <TouchableOpacity onPress={handleClose} className="w-10 h-10 rounded-full justify-center items-center" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
@@ -224,7 +215,6 @@ export default function MediaPlayerModal({ media, onClose }: Props) {
               </TouchableOpacity>
             </View>
 
-            {/* Player */}
             <View style={{ width: winW, height: winH, backgroundColor: '#000', alignSelf: 'center' }}>
               {renderPlayer(winW, winH)}
               {loading && (
@@ -235,7 +225,6 @@ export default function MediaPlayerModal({ media, onClose }: Props) {
               <View className="absolute bottom-2 right-2"><FsButton /></View>
             </View>
 
-            {/* Footer: open-in-app fallback (e.g. age-restricted videos) */}
             {media?.type === 'youtube' && (
               <View className="absolute bottom-0 left-0 right-0 items-center pb-10">
                 <TouchableOpacity

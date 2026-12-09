@@ -24,7 +24,6 @@ export interface GameStatus {
   hours?: number;
 }
 
-// Normalize a raw IGDB game (as returned by the backend) into our Game shape.
 function normalize(raw: any): Game {
   return {
     id: String(raw.id),
@@ -42,7 +41,6 @@ function normalize(raw: any): Game {
 }
 
 class GameService {
-  // Search games via the backend IGDB proxy.
   async searchGames(query: string): Promise<Game[]> {
     try {
       const data = await apiRequest<any[]>('/api/games/search', {
@@ -56,7 +54,6 @@ class GameService {
     }
   }
 
-  // Get game details via the backend IGDB proxy.
   async getGameDetails(igdbId: number): Promise<Game | null> {
     try {
       const raw = await apiRequest<any>(`/api/games/${igdbId}`);
@@ -67,7 +64,6 @@ class GameService {
     }
   }
 
-  // Get trending games via the backend IGDB proxy.
   async getTrendingGames(): Promise<Game[]> {
     try {
       const data = await apiRequest<any[]>('/api/games/trending?limit=10');
@@ -78,8 +74,7 @@ class GameService {
     }
   }
 
-  // Game statuses (library) are stored locally in Redux for now, so there is no
-  // server-side source. Returns an empty list; kept for API compatibility.
+  // Library statuses live in the store, so this returns []; kept for API compatibility.
   async getUserGameStatuses(_userId: string): Promise<GameStatus[]> {
     return [];
   }

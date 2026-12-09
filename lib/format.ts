@@ -1,5 +1,4 @@
-// Human-friendly relative/absolute date for review timestamps.
-// e.g. "Today", "Yesterday", "3 days ago", or "Jul 9, 2026".
+// Review date: "Today", "Yesterday", "3 days ago" or "Jul 9, 2026".
 export function formatReviewDate(input?: string): string {
   if (!input) return '';
   const d = new Date(input);
@@ -15,8 +14,7 @@ export function formatReviewDate(input?: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-// When a sync last ran, with an actual clock time — e.g. "Today at 3:38 PM",
-// "Yesterday at 9:02 AM", or "Jul 9 at 4:15 PM".
+// Sync time with clock time, e.g. "Today at 3:38 PM" or "Jul 9 at 4:15 PM".
 export function formatSyncTime(input?: string): string {
   if (!input) return '';
   const d = new Date(input);

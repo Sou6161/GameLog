@@ -20,9 +20,7 @@ export const LiveStreamCard: React.FC<LiveStreamCardProps> = ({ stream, streamer
     Linking.openURL(twitchUrl);
   };
 
-  // Twitch thumbnails carry {width}/{height} templates. Returns null when there
-  // is no thumbnail so we can render a local fallback instead of hitting an
-  // external placeholder service.
+  // Fill Twitch's {width}/{height} template; null means render the local fallback.
   const getThumbnailUrl = () => {
     if (!stream.thumbnail_url) return null;
     return stream.thumbnail_url.replace('{width}', '320').replace('{height}', '180');
@@ -41,7 +39,6 @@ export const LiveStreamCard: React.FC<LiveStreamCardProps> = ({ stream, streamer
       }}
       activeOpacity={0.8}
     >
-      {/* Stream Thumbnail */}
       <View style={{ position: 'relative' }}>
         {getThumbnailUrl() ? (
           <Image
@@ -55,7 +52,6 @@ export const LiveStreamCard: React.FC<LiveStreamCardProps> = ({ stream, streamer
           </View>
         )}
         
-        {/* Live Badge */}
         <View style={{
           position: 'absolute',
           top: 8,
@@ -71,7 +67,6 @@ export const LiveStreamCard: React.FC<LiveStreamCardProps> = ({ stream, streamer
           <Text style={{ color: 'white', fontSize: 10, fontWeight: 'bold' }}>LIVE</Text>
         </View>
 
-        {/* Viewer Count */}
         <View style={{
           position: 'absolute',
           top: 8,
@@ -89,7 +84,6 @@ export const LiveStreamCard: React.FC<LiveStreamCardProps> = ({ stream, streamer
           </Text>
         </View>
 
-        {/* Play Button Overlay */}
         <View style={{
           position: 'absolute',
           top: 0,
@@ -110,9 +104,7 @@ export const LiveStreamCard: React.FC<LiveStreamCardProps> = ({ stream, streamer
         </View>
       </View>
 
-      {/* Stream Info */}
       <View style={{ padding: 16 }}>
-        {/* Streamer Info */}
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
           {streamer?.profile_image_url ? (
             <Image
@@ -145,7 +137,6 @@ export const LiveStreamCard: React.FC<LiveStreamCardProps> = ({ stream, streamer
           </View>
         </View>
 
-        {/* Stream Title */}
         <Text 
           style={{ color: 'white', fontSize: 14, fontWeight: '500', marginBottom: 8 }}
           numberOfLines={2}
@@ -153,7 +144,6 @@ export const LiveStreamCard: React.FC<LiveStreamCardProps> = ({ stream, streamer
           {stream.title}
         </Text>
 
-        {/* Stream Stats */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Clock size={14} color="#9CA3AF" />
@@ -170,7 +160,6 @@ export const LiveStreamCard: React.FC<LiveStreamCardProps> = ({ stream, streamer
           </View>
         </View>
 
-        {/* Language Badge */}
         {stream.language && stream.language !== 'en' && (
           <View style={{ marginTop: 8 }}>
             <View style={{

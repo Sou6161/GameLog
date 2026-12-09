@@ -18,8 +18,7 @@ function requireAuth(req, res, next) {
   }
 }
 
-// Attaches req.user if a valid token is present, but never rejects. Use for
-// public endpoints that behave slightly differently when signed in.
+// Attaches req.user when a valid token is present, but never rejects.
 function optionalAuth(req, _res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;

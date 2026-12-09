@@ -4,7 +4,6 @@ const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Allowed upload "kinds" and how Cloudinary should treat them.
 const KINDS = {
   avatar: { folder: 'gamelog/avatars', resource_type: 'image' },
   image: { folder: 'gamelog/images', resource_type: 'image' },
@@ -12,9 +11,7 @@ const KINDS = {
   doc: { folder: 'gamelog/docs', resource_type: 'raw' },
 };
 
-// POST /api/uploads  (auth)
-// Body: { image: "<data URI or remote URL>", kind?: "avatar"|"image"|"video"|"doc" }
-// Returns: { url, publicId, width, height, format }
+// Body: { image: data URI or URL, kind?: avatar|image|video|doc }
 router.post('/', requireAuth, async (req, res) => {
   try {
     if (!isConfigured()) {
@@ -29,7 +26,6 @@ router.post('/', requireAuth, async (req, res) => {
     const result = await cloudinary.uploader.upload(image, {
       folder: cfg.folder,
       resource_type: cfg.resource_type,
-      // Keep uploads scoped to the uploading user for easy cleanup later.
       public_id: `${req.user.id}_${Date.now()}`,
       overwrite: true,
     });

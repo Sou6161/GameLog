@@ -38,7 +38,7 @@ import {
 } from 'phosphor-react-native';
 
 function FeaturedGameCard({ game }: { game: IGDBGame }) {
-  const isNew = game.id % 2 === 0; // stable per-game
+  const isNew = game.id % 2 === 0;
   const accent = accents.featured.color;
 
   const handlePress = () => {
@@ -60,7 +60,6 @@ function FeaturedGameCard({ game }: { game: IGDBGame }) {
           className="w-full h-full absolute"
         />
 
-        {/* Top badges */}
         <View className="flex-row justify-between items-start p-4">
           {isNew ? (
             <View className="flex-row items-center px-3 py-1.5 gap-1 rounded-full" style={{ backgroundColor: colors.green }}>
@@ -74,7 +73,6 @@ function FeaturedGameCard({ game }: { game: IGDBGame }) {
           </View>
         </View>
 
-        {/* Bottom content */}
         <View className="absolute bottom-0 left-0 right-0 p-5">
           <Text
             className="font-bold text-[26px] leading-[30px] mb-3"
@@ -99,7 +97,6 @@ function FeaturedGameCard({ game }: { game: IGDBGame }) {
             )}
           </View>
 
-          {/* Rating meter */}
           <View className="h-[6px] rounded-full overflow-hidden" style={{ backgroundColor: alpha('#FFFFFF', 0.14) }}>
             <View style={{ height: '100%', borderRadius: 999, backgroundColor: accent, width: `${game.rating ? Math.min(game.rating, 100) : 0}%` }} />
           </View>
@@ -234,7 +231,6 @@ function HomeContent() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.teal} colors={[colors.teal]} />}
         >
           <View className="p-5">
-            {/* Welcome */}
             <View className="mb-8 mt-1 flex-row items-start justify-between">
               <View className="flex-1 pr-3">
                 <Text className="font-bold text-[30px] leading-9" style={{ color: colors.text }}>
@@ -245,7 +241,6 @@ function HomeContent() {
                   Ready to level up your gaming experience?
                 </Text>
               </View>
-              {/* Following feed */}
               <TouchableOpacity
                 onPress={() => router.push('/feed' as any)}
                 className="w-11 h-11 rounded-2xl items-center justify-center mt-1"
@@ -255,10 +250,8 @@ function HomeContent() {
               </TouchableOpacity>
             </View>
 
-            {/* Steam import (one-time, dismissible) */}
             <SteamConnectBanner />
 
-            {/* Featured */}
             <View className="mb-8">
               <SectionHeader title="Featured Games" icon={Heart} color={accents.featured.color} onPress={() => router.push({ pathname: '/games/[category]', params: { category: 'featured' } })} />
               {featured.isLoading ? (
@@ -286,7 +279,6 @@ function HomeContent() {
             <GameRow title="Recently Released" icon={Clock} color={accents.recent.color} data={recent.data} loading={recent.isLoading} error={recent.error} category="recent" />
             <GameRow title="Most Anticipated" icon={Rocket} color={accents.anticipated.color} data={anticipated.data} loading={anticipated.isLoading} error={anticipated.error} category="anticipated" />
 
-            {/* Quick actions */}
             <View className="flex-row gap-3 mt-2 mb-1">
               <QuickAction icon={Play} label="Log Game" sub="Track your progress" color={colors.coral} />
               <QuickAction icon={Star} label="Rate Game" sub="Share your review" color={colors.teal} />
